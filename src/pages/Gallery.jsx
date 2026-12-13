@@ -6,14 +6,12 @@ import { experiments } from "../data/experiments";
 
 const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
 
-// placeholders show while developing; production only shows real links
-const shownExperiments = import.meta.env.DEV
-  ? experiments
-  : experiments.filter((x) => isLive(x.liveUrl));
+// every experiment shows; tiles only become links once liveUrl is a real https:// address
+const shownExperiments = experiments;
 
 const TABS = [
   { id: "design", label: "Design" },
-  ...(shownExperiments.length ? [{ id: "experiments", label: "AI Experiments" }] : []),
+  { id: "experiments", label: "AI Experiments" },
   { id: "photo", label: "Photo" },
 ];
 
