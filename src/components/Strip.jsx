@@ -3,13 +3,19 @@ export default function Strip({ items, onOpen }) {
   return (
     <div className="strip">
       {items.map((it, i) => (
-        <div className="tile" key={i} onClick={() => onOpen && onOpen(i)}>
+        <button
+          type="button"
+          className="tile"
+          key={i}
+          onClick={() => onOpen && onOpen(i)}
+          aria-label={`Open ${it.caption || `image ${i + 1}`}`}
+        >
           {it.src ? (
             <img src={it.src} alt={it.caption || ""} loading="lazy" />
           ) : (
-            <div className="ph">{it.caption || `UI ${i + 1}`}</div>
+            <span className="ph">{it.caption || `UI ${i + 1}`}</span>
           )}
-        </div>
+        </button>
       ))}
     </div>
   );

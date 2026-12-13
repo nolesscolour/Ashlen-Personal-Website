@@ -18,10 +18,13 @@ export default function PixelCursor() {
   const raf = useRef(0);
   const seen = useRef(false);
   const onTarget = useRef(false);
+  const inField = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (!window.matchMedia("(pointer: fine)").matches) return;
+    // reduced motion: leave the normal pointer alone (CSS keeps it visible)
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d");
     let dpr = Math.max(1, window.devicePixelRatio || 1);
     const resize = () => {
@@ -37,7 +40,10 @@ export default function PixelCursor() {
     const onMove = (e) => {
       pos.current.x = e.clientX;
       pos.current.y = e.clientY;
-      onTarget.current = !!(e.target.closest && e.target.closest("a, button, [role=button], .tile, .mitem"));
+      const t = e.target && e.target.closest ? e.target : null;
+      onTarget.current = !!(t && t.closest("a, button, [role=button], .tile, .mitem"));
+      // over a text field the native text cursor shows instead of the square
+      inField.current = !!(t && t.closest("input, textarea, select"));
       moved.current = true;
       if (!seen.current) {
         seen.current = true;
@@ -110,9 +116,15 @@ export default function PixelCursor() {
         ctx.fillStyle = `hsla(${sq.hue}, 85%, 55%, ${alpha})`;
         ctx.fillRect(sq.x - size / 2, sq.y - size / 2, size, size);
       }
-      if (seen.current) {
+      if (seen.current && !inField.current) {
+        const x = pos.current.x - SIZE / 2;
+        const y = pos.current.y - SIZE / 2;
         ctx.fillStyle = onTarget.current ? "#00ff66" : "#111111";
-        ctx.fillRect(pos.current.x - SIZE / 2, pos.current.y - SIZE / 2, SIZE, SIZE);;
+        ctx.fillRect(x, y, SIZE, SIZE);
+        // white edge keeps the square visible on black backgrounds
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, SIZE - 1, SIZE - 1);
       }
       raf.current = requestAnimationFrame(loop);
     };

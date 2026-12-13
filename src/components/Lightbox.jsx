@@ -5,6 +5,19 @@ import { useEffect, useCallback, useRef } from "react";
 // onClose, onPrev, onNext: handlers
 export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
   const open = index !== null && index !== undefined;
+  const closeRef = useRef(null);
+  const returnTo = useRef(null);
+
+  // move focus into the viewer on open, give it back to the tile on close
+  useEffect(() => {
+    if (!open) return;
+    returnTo.current = document.activeElement;
+    if (closeRef.current) closeRef.current.focus();
+    return () => {
+      const el = returnTo.current;
+      if (el && typeof el.focus === "function") el.focus();
+    };
+  }, [open]);
 
   const handleKey = useCallback(
     (e) => {
@@ -52,10 +65,11 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
 
   if (!open) return null;
   const cur = items[index];
+  if (!cur) return null;
 
   return (
-    <div className="lb" onClick={onClose}>
-      <button className="lb-close" onClick={onClose} aria-label="Close">
+    <div className="lb" onClick={onClose} role="dialog" aria-modal="true" aria-label="Image viewer">
+      <button ref={closeRef} type="button" className="lb-close" onClick={onClose} aria-label="Close">
         ✕
       </button>
 

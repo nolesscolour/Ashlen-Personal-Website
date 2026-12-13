@@ -112,11 +112,17 @@ export default function Gallery() {
         ) : (
           <div className="masonry">
             {items.map((it, i) => (
-              <div className="mitem" key={`${tab}-${i}`} onClick={() => setLb(i)}>
+              <button
+                type="button"
+                className="mitem"
+                key={`${tab}-${i}`}
+                onClick={() => setLb(i)}
+                aria-label={`Open ${it.caption || `${tab} image ${i + 1}`}`}
+              >
                 {it.src ? (
                   <img src={it.src} alt={it.caption || ""} width={it.w} height={it.h} loading="lazy" />
                 ) : (
-                  <div
+                  <span
                     style={{
                       width: "100%",
                       aspectRatio: `${it.w} / ${it.h}`,
@@ -130,10 +136,10 @@ export default function Gallery() {
                     }}
                   >
                     {it.caption || `${tab} ${i + 1}`}
-                  </div>
+                  </span>
                 )}
-                {it.caption && <div className="cap">{it.caption}</div>}
-              </div>
+                {it.caption && <span className="cap">{it.caption}</span>}
+              </button>
             ))}
           </div>
         )}

@@ -1,7 +1,7 @@
 :root {
   --paper: #ffffff;
   --ink: #111111;
-  --ink-soft: #8a8a8a;
+  --ink-soft: #737373; /* 4.7:1 on white, passes AA */
   --hair: #ececec;
   --grid: #f4f4f4;
   --green: #1f5a3d;

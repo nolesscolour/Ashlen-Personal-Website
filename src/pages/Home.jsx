@@ -32,7 +32,11 @@ export default function Home() {
       <div className="wrap">
         <section className="hero-card">
           <div className="hero-visual">
-            <img src="/brand/Herogif.GIF" alt="" className="hero-gif" />
+            <picture>
+              {/* reduced motion gets a still frame instead of the loop */}
+              <source srcSet="/brand/hero-still.webp" media="(prefers-reduced-motion: reduce)" />
+              <img src="/brand/hero.gif" alt="" className="hero-gif" width="740" height="740" />
+            </picture>
           </div>
           <div className="hero-info">
             <div className="hero-head">

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { projectBySlug } from "../data/projects";
 
 // Desktop strip. "Ashlen" goes home.
 const pages = [
@@ -97,11 +98,22 @@ export default function Nav() {
 
   // mobile sheet: scroll lock, hide progress, keep closed links out of tab order
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    if (menuOpen && barRef.current) barRef.current.classList.remove("show");
     if (panelRef.current) panelRef.current.inert = !menuOpen;
+    if (!menuOpen) return;
+    if (barRef.current) barRef.current.classList.remove("show");
+    // pin the body in place: overflow:hidden alone doesn't stop iOS Safari scrolling
+    const y = window.scrollY;
+    const lockedOn = window.location.pathname;
+    const b = document.body.style;
+    const prev = { position: b.position, top: b.top, width: b.width, overflow: b.overflow };
+    b.position = "fixed";
+    b.top = `-${y}px`;
+    b.width = "100%";
+    b.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      Object.assign(b, prev);
+      // same page: put the reader back where they were; new page: start at the top
+      window.scrollTo(0, window.location.pathname === lockedOn ? y : 0);
     };
   }, [menuOpen]);
 
@@ -139,10 +151,15 @@ export default function Nav() {
   const mLink = ({ isActive }) => (isActive ? "nav-link active" : "nav-link");
   const year = new Date().getFullYear();
 
+  // long-form case studies use the wide frame, so the strip lines up with that instead
+  const slug = pathname.startsWith("/work/") ? pathname.slice(6).replace(/\/$/, "") : "";
+  const proj = slug ? projectBySlug(slug) : null;
+  const wide = !!(proj && Array.isArray(proj.body) && proj.body.some((b) => b && typeof b === "object"));
+
   return (
     <>
       {/* ---------- desktop strip ---------- */}
-      <header className="dnav">
+      <header className={wide ? "dnav wide" : "dnav"}>
         <div className="dnav-inner">
           <Link to="/" className="dnav-name">
             Ashlen Singh
