@@ -76,7 +76,7 @@ export const projects = [
       {
         type: "image",
         src: "",
-        alt: "Product List block live in an article — Vogue's Top 7 Picks",
+        alt: "Product List block live in an article: Vogue's Top 7 Picks",
         caption: "Product List block live inside an article",
       },
       {
@@ -182,10 +182,10 @@ export const projects = [
           },
           {
             type: "pair",
-            left: { src: "", alt: "Old workaround — contents list faked with hand-placed inline jump links" },
+            left: { src: "", alt: "Old workaround: contents list faked with hand-placed inline jump links" },
             right: { src: "", alt: "New ToC block with Autofill with Headers and the anchor toggle" },
           },
-          { type: "image", src: "", alt: "Populated block in context — heading \"What is being covered?\", autofilled entries, collapsible toggle", caption: "Autofill pulling real headers" },
+          { type: "image", src: "", alt: "Populated block in context: heading \"What is being covered?\", autofilled entries, collapsible toggle", caption: "Autofill pulling real headers" },
           {
             type: "text",
             heading: "Outcome",
@@ -220,8 +220,8 @@ export const projects = [
               "On scope: I owned the CMS block itself, its design and the design-system work behind it. The reader-facing rendering, what shows up on the live article, I built together with Mishba, with Irfan handling design systems for that side. The thing editors touch is mine end to end; the thing readers see was a shared build.",
             ],
           },
-          { type: "image", src: "", alt: "Old way — gallery-slide product setup + manual anchor-link dialog (#anchor hash field)", caption: "" },
-          { type: "image", src: "", alt: "Product List block — Vogue's Top 7 Picks, Sticky and Pagination toggles, Autofill, structured Jump to Editor's Review field", caption: "" },
+          { type: "image", src: "", alt: "Old way: gallery-slide product setup + manual anchor-link dialog (#anchor hash field)", caption: "" },
+          { type: "image", src: "", alt: "Product List block: Vogue's Top 7 Picks, Sticky and Pagination toggles, Autofill, structured Jump to Editor's Review field", caption: "" },
           {
             type: "pair",
             left: { src: "", alt: "Empty list" },
@@ -301,7 +301,7 @@ export const projects = [
               "This fit where search was heading anyway, toward structured, user-focused content under E-E-A-T (Experience, Expertise, Authoritativeness, Trust) and mobile-first indexing.",
             ],
           },
-          { type: "image", src: "", alt: "SEO Markers in use — start and end tags dragged across content, toolbar entry point visible", caption: "" },
+          { type: "image", src: "", alt: "SEO Markers in use: start and end tags dragged across content, toolbar entry point visible", caption: "" },
           {
             type: "text",
             heading: "Outcome",

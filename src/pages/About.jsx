@@ -49,7 +49,7 @@ export default function About() {
             <span>Aspirations</span>
           </div>
           <p style={{ fontSize: 17, letterSpacing: "-0.01em", maxWidth: "60ch" }}>
-            Working toward AI creative direction — the editorial layer on top of
+            Working toward AI creative direction, the editorial layer on top of
             generative systems. Building Sadharan as a design partner, not a
             vendor.
           </p>

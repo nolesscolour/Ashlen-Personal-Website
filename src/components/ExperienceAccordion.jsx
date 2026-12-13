@@ -21,7 +21,7 @@ export default function ExperienceAccordion({ items }) {
               <span className="exp-co">{e.company}</span>
               <span className="exp-type">{e.type}</span>
             </span>
-            <span className="exp-dates">{e.start} — {e.end}</span>
+            <span className="exp-dates">{e.start} – {e.end}</span>
             <Chevron open={open === i} />
           </button>
           <div className="exp-detail">

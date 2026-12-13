@@ -159,7 +159,7 @@ section {
   cursor: pointer;
 }
 
-/* wide craft break — desktop only */
+/* wide craft break, desktop only */
 .set-wide {
   width: 100%;
   padding-inline: var(--gut);
@@ -181,7 +181,7 @@ section {
   object-fit: cover;
   display: block;
 }
-/* placeholders have no image to size from — give them a default width */
+/* placeholders have no image to size from, so give them a default width */
 .tile:has(.ph) {
   width: clamp(300px, 40vw, 420px);
 }
@@ -637,6 +637,9 @@ footer img {
   .work-row span:nth-child(3) { display: none; } /* hide Role col on mobile */
   .work-preview { display: none; }               /* no hover preview on touch */
 }
+@media (hover: none) {
+  .work-preview { display: none; }
+}
 
 /* ---------- home: resume + contact buttons ---------- */
 .btn {
@@ -675,206 +678,9 @@ footer img {
 }
 
 /* ======================================================
-   NAV — desktop: top bar + dropdown panel
-          mobile: bottom bar + fullscreen overlay
-   replaces the old .floater
+   NAV (mobile, 760px and below): bottom bar + sheet that opens upward.
+   Desktop uses the .dnav strip; .nav is hidden above 760px.
    ====================================================== */
-
-/* shell */
-.nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 60;
-  pointer-events: none; /* let clicks through except on real controls */
-}
-
-/* the always-visible bar */
-.nav-bar {
-  pointer-events: none;
-  position: relative;
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 14px var(--gut) 14px;
-}
-/* shrink-to-content wrapper: bar width = its children */
-.nav-inner {
-  display: inline-flex;
-  flex-direction: column;
-}
-.nav-row {
-  display: flex;
-  align-items: stretch;
-}
-/* progress sits flush under the row, spans the row's exact width */
-.nav-progress {
-  width: 100%;
-  height: 5px;
-  background: transparent;
-  opacity: 0;
-  transition: opacity 0.6s ease;
-  pointer-events: none;
-}
-.nav-progress.show {
-  opacity: 1;
-}
-.nav-progress-fill {
-  display: block;
-  height: 100%;
-  width: 0%;
-  background: hsl(0, 90%, 55%);
-  animation: navProgressHue 3s linear infinite;
-}
-@keyframes navProgressHue {
-  0%   { background: hsl(0, 90%, 55%); }
-  25%  { background: hsl(90, 90%, 55%); }
-  50%  { background: hsl(180, 90%, 55%); }
-  75%  { background: hsl(270, 90%, 55%); }
-  100% { background: hsl(360, 90%, 55%); }
-}
-.nav-name,
-.nav-toggle {
-  pointer-events: auto;
-}
-.nav-name {
-  display: flex;
-  align-items: center;
-  background: hsl(0, 70%, 55%);
-  color: hsl(180, 70%, 92%);
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  padding: 12px 18px;
-  animation: navNameHue 3s linear infinite;
-}
-@keyframes navNameHue {
-  to {
-    filter: hue-rotate(360deg);
-  }
-}
-.nav-toggle {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
-  min-width: 220px;
-  border: 0;
-  cursor: pointer;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--sans);
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  padding: 12px 18px;
-  transition: background 0.2s, color 0.2s;
-}
-.nav-toggle-icon {
-  font-size: 18px;
-  line-height: 1;
-  width: 18px;
-  text-align: center;
-  flex: 0 0 auto;
-  display: inline-block;
-  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.nav.open .nav-toggle-icon {
-  transform: rotate(135deg);
-}
-/* open state: button turns red */
-.nav.open .nav-toggle {
-  background: #d8261c;
-  color: #fff;
-}
-
-/* the panel that holds links */
-.nav-panel {
-  pointer-events: auto;
-  position: absolute;
-  z-index: 2;
-  /* sits directly under the toggle button */
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: -19px;
-  width: 301.68px;
-  background: #0a0a0a;
-  color: var(--paper);
-  /* collapsed by default */
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.nav.open .nav-panel {
-  max-height: 520px;
-}
-.nav-panel-inner {
-  padding: 28px 26px 24px;
-  display: flex;
-  flex-direction: column;
-  min-height: 520px;
-}
-
-/* links */
-.nav-links {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.nav-link {
-  display: inline-block;
-  width: fit-content;
-  color: #f2f2f2;
-  font-size: 19px;
-  letter-spacing: -0.01em;
-  padding: 5px 0;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.18s, color 0.18s;
-}
-.nav-link:hover {
-  border-bottom-color: #f2f2f2;
-}
-.nav-link.active {
-  animation: navLinkHue 3s linear infinite;
-}
-@keyframes navLinkHue {
-  0%   { border-bottom-color: hsl(0, 90%, 60%); }
-  25%  { border-bottom-color: hsl(90, 90%, 60%); }
-  50%  { border-bottom-color: hsl(180, 90%, 60%); }
-  75%  { border-bottom-color: hsl(270, 90%, 60%); }
-  100% { border-bottom-color: hsl(360, 90%, 60%); }
-}
-
-/* footer block: legal + socials, pinned to bottom of panel */
-.nav-foot {
-  margin-top: auto;
-  padding-top: 40px;
-}
-.nav-legal {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #8a8a8a;
-  margin-bottom: 18px;
-  max-width: 30ch;
-}
-.nav-socials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-.nav-socials a {
-  font-size: 14px;
-  color: #f2f2f2;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.18s;
-}
-.nav-socials a:hover {
-  border-bottom-color: #f2f2f2;
-}
-
-/* ----------- MOBILE: bottom bar, full content width, sheet opens upward ----------- */
 @media (max-width: 760px) {
   .nav {
     position: fixed;
@@ -887,52 +693,28 @@ footer img {
     flex-direction: column;
     justify-content: flex-end;
     background: transparent;
-    pointer-events: none;
-  }
-
-  /* sheet: collapsed when closed, grows upward when open */
-  .nav-panel {
-    order: 1;
-    position: relative;
-    left: auto;
-    right: auto;
-    top: auto;
-    bottom: auto;
-    width: auto;
-    transform: none;
-    margin: 0;
-    background: #0a0a0a;
-    color: var(--paper);
-    border: 0;
-    overflow: hidden;
-    max-height: 0;
-    min-height: 0;
-    transition: max-height 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
-    pointer-events: none;
+    pointer-events: none; /* clicks pass through except on real controls */
   }
   .nav.open {
     top: var(--gut);
-  }
-  .nav.open .nav-panel {
-    flex: 1 1 auto;
-    max-height: none;
-    overflow-y: auto;
-    pointer-events: auto;
   }
 
   /* bar: full width, at the bottom */
   .nav-bar {
     order: 2;
     flex: 0 0 auto;
-    pointer-events: auto;
+    position: relative;
+    z-index: 3;
     display: block;
     padding: 0;
     margin: 0;
     background: transparent;
+    pointer-events: auto;
   }
+  /* progress sits above the row */
   .nav-inner {
     display: flex;
-    flex-direction: column;
+    flex-direction: column-reverse;
     width: 100%;
   }
   .nav-row {
@@ -941,18 +723,47 @@ footer img {
     height: 48px;
     background: var(--paper);
   }
+
+  .nav-progress {
+    width: 100%;
+    height: 0;
+    background: transparent;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+  .nav-progress.show {
+    height: 5px;
+    opacity: 1;
+  }
+  .nav.open .nav-progress {
+    height: 0;
+  }
+  .nav-progress-fill {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: hsl(0, 90%, 55%);
+    animation: navProgressHue 3s linear infinite;
+  }
+
   .nav-name,
   .nav-toggle {
-    margin: 0;
-    border: 0;
     display: flex;
     align-items: center;
-    font-size: 15px;
+    margin: 0;
+    border: 0;
     padding: 0 18px;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    pointer-events: auto;
   }
   .nav-name {
     flex: 0 0 auto;
     justify-content: flex-start;
+    background: hsl(0, 70%, 55%);
+    color: hsl(180, 70%, 92%);
+    animation: navNameHue 3s linear infinite;
   }
   .nav-toggle {
     flex: 1 1 auto;
@@ -961,52 +772,124 @@ footer img {
     gap: 12px;
     background: var(--ink);
     color: var(--paper);
+    font-family: var(--sans);
     cursor: pointer;
+    transition: background 0.2s, color 0.2s;
   }
   .nav.open .nav-toggle {
     background: #d8261c;
     color: #fff;
   }
-
-  /* progress: above the bar row, full width, flush */
-  .nav-inner {
-    flex-direction: column-reverse;
+  .nav-toggle-icon {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 18px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  .nav-progress {
-    width: 100%;
-    height: 0;
-    transition: opacity 0.6s ease;
-  }
-  .nav-progress.show {
-    height: 5px;
-  }
-  .nav.open .nav-progress {
-    height: 0;
+  .nav.open .nav-toggle-icon {
+    transform: rotate(135deg);
   }
 
+  /* sheet: collapsed when closed, grows upward when open */
+  .nav-panel {
+    order: 1;
+    position: relative;
+    z-index: 2;
+    margin: 0;
+    border: 0;
+    background: #0a0a0a;
+    color: var(--paper);
+    max-height: 0;
+    min-height: 0;
+    overflow: hidden;
+    transition: max-height 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
+    pointer-events: none;
+  }
+  .nav.open .nav-panel {
+    flex: 1 1 auto;
+    max-height: none;
+    overflow-y: auto;
+    pointer-events: auto;
+  }
   .nav-panel-inner {
-    padding: 28px var(--gut);
-    min-height: 100%;
     display: flex;
     flex-direction: column;
+    min-height: 100%;
+    padding: 28px var(--gut);
+  }
+
+  .nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
   }
   .nav-link {
+    display: inline-block;
+    width: fit-content;
+    padding: 10px 0;
+    border-bottom: 1px solid transparent;
     color: var(--paper);
     font-family: var(--mono);
     font-size: 26px;
-    text-transform: uppercase;
     letter-spacing: 0;
-    padding: 10px 0;
+    text-transform: uppercase;
+    transition: border-color 0.18s, color 0.18s;
   }
-  .nav-link:hover,
-  .nav-link.active { border-bottom-color: var(--paper); }
-  .nav-legal { color: #8a8a8a; }
+  .nav-link:hover {
+    border-bottom-color: var(--paper);
+  }
+  .nav-link.active {
+    animation: navLinkHue 3s linear infinite;
+  }
+
+  /* legal + socials, pinned to the bottom of the sheet */
+  .nav-foot {
+    margin-top: auto;
+    padding-top: 40px;
+  }
+  .nav-legal {
+    max-width: 30ch;
+    margin-bottom: 18px;
+    color: #8a8a8a;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .nav-socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
   .nav-socials a {
+    border-bottom: 1px solid transparent;
     color: var(--paper);
     font-family: var(--mono);
-    text-transform: uppercase;
     font-size: 13px;
+    text-transform: uppercase;
+    transition: border-color 0.18s;
   }
+  .nav-socials a:hover {
+    border-bottom-color: #f2f2f2;
+  }
+}
+@keyframes navProgressHue {
+  0%   { background: hsl(0, 90%, 55%); }
+  25%  { background: hsl(90, 90%, 55%); }
+  50%  { background: hsl(180, 90%, 55%); }
+  75%  { background: hsl(270, 90%, 55%); }
+  100% { background: hsl(360, 90%, 55%); }
+}
+@keyframes navNameHue {
+  to { filter: hue-rotate(360deg); }
+}
+@keyframes navLinkHue {
+  0%   { border-bottom-color: hsl(0, 90%, 60%); }
+  25%  { border-bottom-color: hsl(90, 90%, 60%); }
+  50%  { border-bottom-color: hsl(180, 90%, 60%); }
+  75%  { border-bottom-color: hsl(270, 90%, 60%); }
+  100% { border-bottom-color: hsl(360, 90%, 60%); }
 }
 /* ----------- give every page room so the fixed bar never covers content ----------- */
 body {
@@ -1315,7 +1198,8 @@ body {
 .secrail-item.sub .secrail-tick {
   margin-left: 14px;
 }
-@media (max-width: 760px) {
+/* no free gutter beside the wide column below 1280, and no hover on touch */
+@media (max-width: 1279px), (hover: none) {
   .secrail { display: none; }
 }
 /* ---------- project meta columns ---------- */
@@ -1338,6 +1222,10 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: clamp(24px, 3vw, 48px);
   margin-inline: calc(var(--gut) * -1);
+}
+/* below this the bleed hits the screen edge, so keep the grid inside the gutters */
+@media (max-width: 1239px) {
+  .home-projects-grid { margin-inline: 0; }
 }
 @media (max-width: 760px) {
   .home-projects-grid {
@@ -1509,7 +1397,7 @@ body {
   .gal-tabbar { top: 0; }
 }
 /* margins too narrow for option 2: name left, links centre, buttons right, full width */
-@media (min-width: 761px) and (max-width: 1179px) {
+@media (min-width: 761px) and (max-width: 1259px) {
   .dnav-inner {
     width: calc(100% - var(--gut) * 2);
     margin-inline: auto;
