@@ -1223,9 +1223,13 @@ body {
   gap: clamp(24px, 3vw, 48px);
   margin-inline: calc(var(--gut) * -1);
 }
-/* below this the bleed hits the screen edge, so keep the grid inside the gutters */
+/* tablets and below: one project per row, inside the page gutters */
 @media (max-width: 1239px) {
-  .home-projects-grid { margin-inline: 0; }
+  .home-projects-grid,
+  .work-grid {
+    grid-template-columns: 1fr;
+    margin-inline: 0;
+  }
 }
 @media (max-width: 760px) {
   .home-projects-grid {
