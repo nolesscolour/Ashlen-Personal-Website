@@ -6,15 +6,6 @@ import Lightbox from "../components/Lightbox";
 import { projects } from "../data/projects";
 import { craft } from "../data/gallery";
 import ContactForm from "../components/ContactForm";
-import ExperienceAccordion from "../components/ExperienceAccordion";
-
-const experience = [
-  { company: "Condé Nast", type: "Publishing", start: "Jan 2024", end: "Present", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight.", "Placeholder line four, optional."] },
-  { company: "Ecole Intuit Lab", type: "Design School", start: "Mar 2023", end: "Dec 2023", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
-  { company: "Konnect Box", type: "Agency", start: "Jun 2022", end: "Feb 2023", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
-  { company: "Curiosify", type: "Startup", start: "Apr 2021", end: "May 2022", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
-  { company: "Alliance Française", type: "Cultural", start: "Jan 2020", end: "Mar 2021", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
-];
 
 const logos = [
   { name: "Logo 1", src: "" },
@@ -120,14 +111,6 @@ export default function Home() {
       </section>
 
       <div className="wrap">
-        {/* experience */}
-        <section className="index">
-          <div className="label">
-            <span>Experience</span>
-          </div>
-          <ExperienceAccordion items={experience} />
-        </section>
-
         <section className="contact">
           <div className="line" style={{ marginBottom: "clamp(28px, 4vw, 44px)" }}>
             Let's build something for the world.{" "}
