@@ -124,13 +124,6 @@ section {
   align-items: baseline;
   justify-content: space-between;
 }
-.label .count {
-  font-size: 11px;
-  color: var(--ink-soft);
-  margin-left: 3px;
-  vertical-align: super;
-  font-weight: 400;
-}
 .label .view-all {
   font-size: 14px;
   font-weight: 400;
@@ -139,51 +132,6 @@ section {
 }
 .label .view-all:hover {
   color: var(--ink);
-}
-
-/* ---------- list row (dotted leader) ---------- */
-.row {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding-block: clamp(11px, 1.6vw, 15px);
-  font-size: 16px;
-  transition: color 0.2s;
-}
-.row .yr {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-soft);
-  width: 42px;
-  flex: 0 0 auto;
-}
-.row .ttl {
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.row .lead {
-  flex: 1 1 auto;
-  border-bottom: 1px dotted #cfcfcf;
-  transform: translateY(-3px);
-}
-.row .meta {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-soft);
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-.row:hover .ttl {
-  color: var(--green);
-}
-@media (max-width: 520px) {
-  .row .lead {
-    min-width: 16px;
-  }
-  .row .ttl {
-    white-space: normal;
-  }
 }
 
 /* ---------- peek strip ---------- */
@@ -357,65 +305,10 @@ footer {
   justify-content: center;
   margin-top: clamp(40px, 7vw, 72px);
 }
-footer .slot {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #c4c4c4;
-}
 footer img {
   max-width: min(560px, 80%);
   height: auto;
   display: block;
-}
-
-/* ---------- floater ---------- */
-.floater {
-  position: fixed;
-  left: 24px;
-  bottom: 28px;
-  z-index: 50;
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--sans);
-  user-select: none;
-}
-.floater .mark {
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.floater nav {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.floater nav > div {
-  overflow: hidden;
-}
-.floater a {
-  display: block;
-  padding: 10px 16px;
-  font-size: 13px;
-  color: #cfcfcf;
-  border-top: 1px solid #262626;
-  transition: color 0.18s;
-}
-.floater a:hover {
-  color: var(--paper);
-}
-.floater a.active {
-  color: var(--green-bright);
-}
-.floater:hover nav,
-.floater.open nav {
-  grid-template-rows: 1fr;
 }
 
 /* ---------- gallery grid (masonry via columns) ---------- */
@@ -492,16 +385,6 @@ footer img {
 .gal-grid {
   width: 100%;
   padding: clamp(20px, 3vw, 36px) var(--gut) 0;
-}
-.gal-grid .masonry {
-  column-count: 3;
-  column-gap: 16px;
-}
-@media (max-width: 900px) {
-  .gal-grid .masonry { column-count: 2; }
-}
-@media (max-width: 560px) {
-  .gal-grid .masonry { column-count: 1; }
 }
 
 /* ---------- lightbox ---------- */
@@ -595,52 +478,6 @@ footer img {
     transition: none !important;
     animation: none !important;
   }
-}
-
-/* ---------- work index grid ---------- */
-.work-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(20px, 3vw, 40px);
-}
-.work-tile {
-  display: block;
-}
-.work-cover {
-  width: 100%;
-  aspect-ratio: 16 / 11;
-  object-fit: cover;
-  display: block;
-  background: #f1f1f1;
-}
-.work-ph {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: #aeaeae;
-}
-.work-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-top: 10px;
-}
-.work-ttl {
-  font-size: 16px;
-  letter-spacing: -0.01em;
-}
-.work-type {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-soft);
-}
-.work-tile:hover .work-ttl {
-  color: var(--green);
-}
-@media (max-width: 640px) {
-  .work-grid { grid-template-columns: 1fr; }
 }
 
 /* ---------- work index: sticky bar + full-bleed grid/list ---------- */
@@ -802,12 +639,6 @@ footer img {
 }
 
 /* ---------- home: resume + contact buttons ---------- */
-.home-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-top: clamp(28px, 4vw, 40px);
-}
 .btn {
   font-family: var(--mono);
   font-size: 12px;
@@ -834,41 +665,13 @@ footer img {
   color: var(--paper);
 }
 
-/* ---------- home: experience rows ---------- */
-.exp-row {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding-block: clamp(11px, 1.6vw, 15px);
-  font-size: 16px;
-  border-bottom: 1px solid var(--hair);
-}
-.exp-yr {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-soft);
-  width: 84px;
-  flex: 0 0 auto;
-}
+/* ---------- experience company name ---------- */
 .exp-co {
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
-.exp-lead {
-  flex: 1 1 auto;
-  border-bottom: 1px dotted #cfcfcf;
-  transform: translateY(-3px);
-}
-.exp-role {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-soft);
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
 @media (max-width: 520px) {
   .exp-co { white-space: normal; }
-  .exp-lead { min-width: 16px; }
 }
 
 /* ======================================================
@@ -1334,12 +1137,6 @@ body {
     padding: 12px 14px;
   }
 }
-/* ---------- home: stacked project tiles ---------- */
-.home-projects {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, 3vw, 40px);
-}
 /* ---------- home: hero card ---------- */
 .hero-card {
   border: 1px solid var(--hair);
@@ -1348,6 +1145,7 @@ body {
   overflow: hidden;
 }
 .hero-visual {
+  position: relative;
   width: 100%;
   height: 240px;
   background: #000;
@@ -1362,10 +1160,6 @@ body {
   object-position: center;
   transform: scale(2.4);
   display: block;
-  transition: opacity 0.8s ease;
-}
-.hero-visual {
-  position: relative;
 }
 .hero-info {
   padding: clamp(36px, 7vw, 56px) clamp(24px, 5vw, 40px);
@@ -1548,15 +1342,6 @@ body {
 @media (max-width: 760px) {
   .home-projects-grid {
     grid-template-columns: 1fr;
-    margin-inline: 0;
-  }
-}
-/* projects grid: bleed out by one gut each side to match the craft strip edges */
-.home-projects-grid {
-  margin-inline: calc(var(--gut) * -1);
-}
-@media (max-width: 760px) {
-  .home-projects-grid {
     margin-inline: 0;
   }
 }

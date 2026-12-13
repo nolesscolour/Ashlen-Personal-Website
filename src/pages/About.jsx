@@ -1,5 +1,4 @@
 import Frame from "../components/Frame";
-import Row from "../components/Row";
 import ContactForm from "../components/ContactForm";
 import ExperienceAccordion from "../components/ExperienceAccordion";
 

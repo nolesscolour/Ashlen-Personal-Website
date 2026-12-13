@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Frame from "../components/Frame";
-import Row from "../components/Row";
 import Strip from "../components/Strip";
 import Lightbox from "../components/Lightbox";
 import { projects } from "../data/projects";
@@ -16,8 +15,6 @@ const experience = [
   { company: "Curiosify", type: "Startup", start: "Apr 2021", end: "May 2022", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
   { company: "Alliance Française", type: "Cultural", start: "Jan 2020", end: "Mar 2021", photo: "", detail: ["Placeholder line one about the role and what it involved.", "Placeholder line two covering scope, team, and what shipped.", "Placeholder line three with an outcome or highlight."] },
 ];
-
-const heroGifs = ["/brand/Herogif.GIF"];
 
 const logos = [
   { name: "Logo 1", src: "" },
@@ -34,12 +31,6 @@ const logos = [
 
 export default function Home() {
   const [lb, setLb] = useState(null);
-  const [gif, setGif] = useState(0);
-
-  useEffect(() => {
-    const id = setInterval(() => setGif((g) => (g + 1) % heroGifs.length), 5000);
-    return () => clearInterval(id);
-  }, []);
   const close = () => setLb(null);
   const prev = () => setLb((i) => (i - 1 + craft.length) % craft.length);
   const next = () => setLb((i) => (i + 1) % craft.length);
@@ -50,9 +41,7 @@ export default function Home() {
       <div className="wrap">
         <section className="hero-card">
           <div className="hero-visual">
-            {heroGifs.map((src, i) => (
-              <img key={i} src={src} alt="" className="hero-gif" style={{ opacity: gif === i ? 1 : 0 }} />
-            ))}
+            <img src="/brand/Herogif.GIF" alt="" className="hero-gif" />
           </div>
           <div className="hero-info">
             <div className="hero-head">
