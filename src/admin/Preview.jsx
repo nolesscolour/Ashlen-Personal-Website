@@ -37,7 +37,7 @@ export function PreviewPage() {
 // Editor side: the scaled iframe plus desktop / phone toggle.
 const WIDTHS = { desktop: 1440, phone: 390 };
 
-export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick }) {
+export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose }) {
   const frame = useRef(null);
   const box = useRef(null);
   const [ready, setReady] = useState(0); // counts iframe (re)loads so a reloaded preview gets the draft again
@@ -92,6 +92,9 @@ export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick }) {
           <a className="cms-link" href={`/work/${proj.slug}`} target="_blank" rel="noreferrer" title="Opens the saved version">
             Open saved page ↗
           </a>
+        ) : null}
+        {onClose ? (
+          <button type="button" className="cms-icon" aria-label="Close preview" onClick={onClose}>✕</button>
         ) : null}
       </div>
       <div className="cms-preview-box" ref={box}>

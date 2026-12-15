@@ -34,3 +34,12 @@ export const fmtBytes = (n) =>
 
 // amber over 500 KB, red over 1 MB
 export const weight = (n) => (n == null ? "" : n > 1048576 ? "heavy" : n > 512000 ? "warm" : "ok");
+
+export const gitStatus = () => fetch("/__cms/git", { cache: "no-store" }).then(json);
+
+export const publish = (message) =>
+  fetch("/__cms/publish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  }).then(json);
