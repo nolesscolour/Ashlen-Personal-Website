@@ -1311,7 +1311,7 @@ body {
 .proj-rich > p,
 .proj-rich > ul,
 .proj-rich > ol {
-  max-width: 34em; /* about 68 characters a line */
+  /* fills the case study column, like the live site */
   margin-bottom: 1.2em;
   font-size: 20px;
   line-height: 1.6;

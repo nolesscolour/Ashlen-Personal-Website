@@ -1,32 +1,34 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ACCEPT, fmtBytes, listMedia, uploadFile, weight } from "./api";
+export { ACCEPT };
 
 // Files already uploaded for the current project, shared by every image slot.
-const MediaCtx = createContext({ files: [], refresh: () => Promise.resolve(), slug: "" });
+const MediaCtx = createContext({ files: [], refresh: () => Promise.resolve(), dir: "" });
 
-export function MediaProvider({ slug, children }) {
+// dir: folder under public/ that uploads go to, e.g. "work/<slug>" or "gallery/photos"
+export function MediaProvider({ dir, children }) {
   const [files, setFiles] = useState([]);
   const refresh = useCallback(() => {
-    if (!slug) return Promise.resolve();
-    return listMedia(slug).then(setFiles).catch(() => setFiles([]));
-  }, [slug]);
+    if (!dir) return Promise.resolve();
+    return listMedia(dir).then(setFiles).catch(() => setFiles([]));
+  }, [dir]);
   useEffect(() => {
     refresh();
   }, [refresh]);
-  return <MediaCtx.Provider value={{ files, refresh, slug }}>{children}</MediaCtx.Provider>;
+  return <MediaCtx.Provider value={{ files, refresh, dir }}>{children}</MediaCtx.Provider>;
 }
 
 export const useMedia = () => useContext(MediaCtx);
 
 // Upload one file into public/work/<slug>/ and hand back its src.
 export function useUploader(onDone, toast) {
-  const { slug, refresh } = useMedia();
+  const { dir, refresh } = useMedia();
   const [busy, setBusy] = useState(false);
   const upload = async (file) => {
     if (!file) return;
     setBusy(true);
     try {
-      const res = await uploadFile(slug, file);
+      const res = await uploadFile(dir, file);
       await refresh();
       onDone(res.src);
       if (res.name !== file.name) toast?.(`Saved as ${res.name}`);
@@ -62,7 +64,7 @@ export function useFileInfo(src) {
 }
 
 // ---------- on the canvas: the image itself, drop to upload ----------
-export function MediaSlot({ value, onSrc, selected, toast, placeholder }) {
+export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, imgClass = "proj-img", phClass = "proj-ph", compact }) {
   const src = value?.src || "";
   const [over, setOver] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -89,9 +91,9 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder }) {
       }}
     >
       {src && !missing ? (
-        <img src={src} alt={value?.alt || ""} className="proj-img" onError={() => setMissing(true)} />
+        <img src={src} alt={value?.alt || ""} className={imgClass} onError={() => setMissing(true)} />
       ) : (
-        <div className="proj-ph">
+        <div className={phClass} style={ratio ? { aspectRatio: ratio } : undefined}>
           {busy ? "Uploading…" : missing ? `File not found: ${src}` : value?.alt || placeholder || "image"}
         </div>
       )}
@@ -99,7 +101,7 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder }) {
         <div className="cms-slot-bar">
           {src && bytes ? <span className={`cms-weight ${weight(bytes)}`}>{fmtBytes(bytes)}</span> : null}
           <button type="button" className="cms-btn sm" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? "Uploading…" : src ? "Replace" : "Upload PNG or WebP"}
+            {busy ? "Uploading…" : src ? "Replace" : compact ? "Upload" : "Upload PNG or WebP"}
           </button>
         </div>
       ) : null}
@@ -119,7 +121,7 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder }) {
 }
 
 // ---------- in the inspector: file facts, pick existing, remove, alt ----------
-export function MediaControls({ label, value, onChange, toast }) {
+export function MediaControls({ label, value, onChange, toast, noAlt }) {
   const { files } = useMedia();
   const src = value?.src || "";
   const alt = value?.alt || "";
@@ -167,12 +169,14 @@ export function MediaControls({ label, value, onChange, toast }) {
           ))}
         </select>
       ) : null}
-      <label className="cms-field">
-        <span className="cms-field-label">
-          Alt text {src && !alt.trim() ? <em className="cms-need">needed</em> : null}
-        </span>
-        <textarea rows={3} value={alt} onChange={(e) => onChange({ alt: e.target.value })} placeholder="What does the image show?" />
-      </label>
+      {noAlt ? null : (
+        <label className="cms-field">
+          <span className="cms-field-label">
+            Alt text {src && !alt.trim() ? <em className="cms-need">needed</em> : null}
+          </span>
+          <textarea rows={3} value={alt} onChange={(e) => onChange({ alt: e.target.value })} placeholder="What does the image show?" />
+        </label>
+      )}
     </div>
   );
 }

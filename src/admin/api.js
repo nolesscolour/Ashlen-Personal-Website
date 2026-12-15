@@ -6,24 +6,26 @@ const json = async (res) => {
   return data;
 };
 
-export const loadProjects = () => fetch("/__cms/projects", { cache: "no-store" }).then(json);
+// { projects, gallery, experiments, about }
+export const loadContent = () => fetch("/__cms/content", { cache: "no-store" }).then(json);
 
-export const saveProjects = (list) =>
-  fetch("/__cms/projects", {
+export const saveContent = (name, data) =>
+  fetch(`/__cms/content/${name}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(list),
+    body: JSON.stringify(data),
   }).then(json);
 
-export const listMedia = (slug) => fetch(`/__cms/media?slug=${encodeURIComponent(slug)}`, { cache: "no-store" }).then(json);
+// dir is a folder under public/, e.g. "work/conde-nast-block-system" or "gallery/photos"
+export const listMedia = (dir) => fetch(`/__cms/media?dir=${encodeURIComponent(dir)}`, { cache: "no-store" }).then(json);
 
 export const ALLOWED_EXT = [".png", ".webp"];
 export const ACCEPT = ".png,.webp,image/png,image/webp";
 
-export const uploadFile = (slug, file) => {
+export const uploadFile = (dir, file) => {
   const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
   if (!ALLOWED_EXT.includes(ext)) return Promise.reject(new Error("Only PNG and WebP files are supported"));
-  return fetch(`/__cms/upload?slug=${encodeURIComponent(slug)}&name=${encodeURIComponent(file.name)}`, {
+  return fetch(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, {
     method: "POST",
     body: file,
   }).then(json);
@@ -43,3 +45,13 @@ export const publish = (message) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message }),
   }).then(json);
+
+// natural pixel size of an image, for gallery w / h
+export const measure = (src) =>
+  new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });

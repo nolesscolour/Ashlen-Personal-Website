@@ -1,19 +1,29 @@
 // Dev-only file API for the CMS at /admin.
 // Runs inside `npm run dev` on your machine. It never ships to Vercel: `apply: "serve"`.
 //
-//   GET  /__cms/projects               -> src/content/projects.json
-//   PUT  /__cms/projects               <- full projects array, validated, written atomically
-//   GET  /__cms/media?slug=x           -> files in public/work/x/
-//   POST /__cms/upload?slug=x&name=y   <- raw PNG or WebP bytes, saved to public/work/x/y
+//   GET  /__cms/content                -> { projects, gallery, experiments, about } from src/content/*.json
+//   PUT  /__cms/content/<name>         <- one of those, validated, written atomically
+//   GET  /__cms/media?dir=d            -> image files in public/<d>/
+//   POST /__cms/upload?dir=d&name=y    <- raw PNG or WebP bytes, saved to public/<d>/y
 //   GET  /__cms/git                    -> branch, what content changed, whether dev is behind GitHub
-//   POST /__cms/publish                <- commits ONLY projects.json + public/work, pushes to origin dev
+//   POST /__cms/publish                <- commits ONLY src/content + images, pushes to origin dev
+//
+// Allowed image folders: public/work/<slug>, public/gallery/{designs,photos,craft,experiments}, public/about
 
 import fs from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
 
 const PUBLISH_BRANCH = "dev";
-const CONTENT_PATHS = ["src/content/projects.json", "public/work"];
+const FILES = {
+  projects: "src/content/projects.json",
+  gallery: "src/content/gallery.json",
+  experiments: "src/content/experiments.json",
+  about: "src/content/about.json",
+};
+const CONTENT_PATHS = ["src/content", "public/work", "public/gallery", "public/about"];
+const DIR_RE = /^(work\/[a-z0-9]+(?:-[a-z0-9]+)*|gallery\/(?:designs|photos|craft|experiments)|about)$/;
+const NAMES = { gallery: { designs: "Gallery: Design", photos: "Gallery: Photo", craft: "Home strip" } };
 
 // git without a shell; never waits for a password prompt
 const git = (cwd, args, timeout = 60000) =>
@@ -26,22 +36,39 @@ const git = (cwd, args, timeout = 60000) =>
     );
   });
 
-// Which case studies differ from the last commit, by title. Used for the commit message.
+// What changed since the last commit, in plain words. Used for the commit message and the Publish dialog.
+const readJSON = (txt, fallback) => {
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return fallback;
+  }
+};
 const changedTitles = async (root) => {
-  const head = await git(root, ["show", "HEAD:src/content/projects.json"]);
-  let before = [];
-  try {
-    before = JSON.parse(head.out || "[]");
-  } catch {}
-  let now = [];
-  try {
-    now = JSON.parse(fs.readFileSync(path.join(root, "src/content/projects.json"), "utf8"));
-  } catch {}
-  const old = new Map(before.map((p) => [p.slug, JSON.stringify(p)]));
-  const titles = now.filter((p) => old.get(p.slug) !== JSON.stringify(p)).map((p) => p.title);
-  const removed = before.filter((p) => !now.some((n) => n.slug === p.slug)).map((p) => `removed ${p.title}`);
-  const reordered = !titles.length && !removed.length && before.map((p) => p.slug).join() !== now.map((p) => p.slug).join();
-  return [...titles, ...removed, ...(reordered ? ["project order"] : [])];
+  const out = [];
+  for (const [name, rel] of Object.entries(FILES)) {
+    const head = await git(root, ["show", `HEAD:${rel}`]);
+    const before = head.ok ? readJSON(head.out, null) : null;
+    let now = null;
+    try {
+      now = readJSON(fs.readFileSync(path.join(root, rel), "utf8"), null);
+    } catch {}
+    if (JSON.stringify(before) === JSON.stringify(now)) continue;
+    if (name === "projects") {
+      const b = Array.isArray(before) ? before : [];
+      const n = Array.isArray(now) ? now : [];
+      const old = new Map(b.map((p) => [p.slug, JSON.stringify(p)]));
+      const titles = n.filter((p) => old.get(p.slug) !== JSON.stringify(p)).map((p) => p.title);
+      const removed = b.filter((p) => !n.some((x) => x.slug === p.slug)).map((p) => `removed ${p.title}`);
+      out.push(...titles, ...removed);
+      if (!titles.length && !removed.length) out.push("project order");
+    } else if (name === "gallery") {
+      for (const k of Object.keys(NAMES.gallery))
+        if (JSON.stringify(before?.[k]) !== JSON.stringify(now?.[k])) out.push(NAMES.gallery[k]);
+    } else if (name === "experiments") out.push("AI Experiments");
+    else if (name === "about") out.push("About page");
+  }
+  return out;
 };
 
 const gitStatus = async (root) => {
@@ -52,7 +79,7 @@ const gitStatus = async (root) => {
   const content = lines.filter(isContent).map((l) => l.slice(3));
   const other = lines.filter((l) => !isContent(l)).map((l) => l.slice(3));
   const ahead = await git(root, ["rev-list", "--count", `origin/${PUBLISH_BRANCH}..HEAD`]);
-  const images = content.filter((f) => f.startsWith("public/work")).length;
+  const images = content.filter((f) => f.startsWith("public/")).length;
   return {
     branch,
     publishBranch: PUBLISH_BRANCH,
@@ -122,6 +149,19 @@ export const validateProjects = (list) => {
   return null;
 };
 
+const isArr = Array.isArray;
+const validate = {
+  projects: validateProjects,
+  gallery: (g) =>
+    !g || typeof g !== "object" || isArr(g)
+      ? "Expected an object"
+      : ["designs", "photos", "craft"].some((k) => !isArr(g[k]))
+      ? "gallery needs designs, photos and craft lists"
+      : null,
+  experiments: (x) => (!isArr(x) ? "Expected a list" : x.some((e) => !e || typeof e.title !== "string") ? "Every experiment needs a title" : null),
+  about: (a) => (!a || typeof a !== "object" || isArr(a) ? "Expected an object" : !isArr(a.experience) ? "about needs an experience list" : null),
+};
+
 export default function cmsPlugin() {
   let root = process.cwd();
   return {
@@ -131,65 +171,75 @@ export default function cmsPlugin() {
       root = cfg.root;
     },
     configureServer(server) {
-      const dataFile = path.join(root, "src/content/projects.json");
-      const workDir = path.join(root, "public/work");
 
       server.middlewares.use("/__cms", async (req, res) => {
         try {
           const url = new URL(req.url, "http://localhost");
           const route = url.pathname;
 
-          if (route === "/projects" && req.method === "GET") {
-            return send(res, 200, JSON.parse(fs.readFileSync(dataFile, "utf8")));
+          if (route === "/content" && req.method === "GET") {
+            const all = {};
+            for (const [name, rel] of Object.entries(FILES)) all[name] = JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
+            return send(res, 200, all);
           }
 
-          if (route === "/projects" && req.method === "PUT") {
+          const putMatch = route.match(/^\/content\/([a-z]+)$/);
+          if (putMatch && req.method === "PUT") {
+            const name = putMatch[1];
+            if (!FILES[name]) return send(res, 404, { error: `Unknown content "${name}"` });
             const raw = await readBody(req, 5 * 1024 * 1024);
-            let list;
+            let data;
             try {
-              list = JSON.parse(raw.toString("utf8"));
+              data = JSON.parse(raw.toString("utf8"));
             } catch {
               return send(res, 400, { error: "Body is not valid JSON" });
             }
-            const err = validateProjects(list);
+            const err = validate[name](data);
             if (err) return send(res, 400, { error: err });
-            const tmp = `${dataFile}.tmp`;
-            fs.writeFileSync(tmp, JSON.stringify(list, null, 2) + "\n");
-            fs.renameSync(tmp, dataFile);
+            const file = path.join(root, FILES[name]);
+            const tmp = `${file}.tmp`;
+            fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n");
+            fs.renameSync(tmp, file);
             return send(res, 200, { ok: true, savedAt: new Date().toISOString() });
           }
 
+          // where an image goes: ?dir=gallery/photos, or the older ?slug=x meaning work/x
+          const dirOf = () => {
+            const d = url.searchParams.get("dir") || (url.searchParams.get("slug") ? `work/${url.searchParams.get("slug")}` : "");
+            return DIR_RE.test(d) ? d : null;
+          };
+
           if (route === "/media" && req.method === "GET") {
-            const slug = url.searchParams.get("slug") || "";
-            if (!SLUG_RE.test(slug)) return send(res, 400, { error: "Invalid slug" });
-            const dir = path.join(workDir, slug);
+            const d = dirOf();
+            if (!d) return send(res, 400, { error: "Invalid folder" });
+            const dir = path.join(root, "public", d);
             if (!fs.existsSync(dir)) return send(res, 200, []);
             const files = fs
               .readdirSync(dir)
               .filter((f) => ALLOWED[path.extname(f).toLowerCase()])
               .map((f) => {
                 const st = fs.statSync(path.join(dir, f));
-                return { name: f, src: `/work/${slug}/${f}`, bytes: st.size, mtime: st.mtimeMs };
+                return { name: f, src: `/${d}/${f}`, bytes: st.size, mtime: st.mtimeMs };
               })
               .sort((a, b) => b.mtime - a.mtime);
             return send(res, 200, files);
           }
 
           if (route === "/upload" && req.method === "POST") {
-            const slug = url.searchParams.get("slug") || "";
-            if (!SLUG_RE.test(slug)) return send(res, 400, { error: "Invalid slug" });
+            const d = dirOf();
+            if (!d) return send(res, 400, { error: "Invalid folder" });
             const { base, ext } = cleanName(url.searchParams.get("name"));
             if (!ALLOWED[ext]) return send(res, 415, { error: "Only PNG and WebP files are supported" });
             const buf = await readBody(req, MAX_UPLOAD);
             if (!ALLOWED[ext](buf))
               return send(res, 415, { error: `This file isn't a real ${ext.slice(1).toUpperCase()} (renamed file?)` });
-            const dir = path.join(workDir, slug);
+            const dir = path.join(root, "public", d);
             fs.mkdirSync(dir, { recursive: true });
             // never overwrite: toc.webp, toc-2.webp, toc-3.webp ...
             let name = `${base}${ext}`;
             for (let n = 2; fs.existsSync(path.join(dir, name)); n++) name = `${base}-${n}${ext}`;
             fs.writeFileSync(path.join(dir, name), buf);
-            return send(res, 200, { name, src: `/work/${slug}/${name}`, bytes: buf.length });
+            return send(res, 200, { name, src: `/${d}/${name}`, bytes: buf.length });
           }
 
           if (route === "/git" && req.method === "GET") {

@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { gitStatus, loadProjects, publish, saveProjects } from "./api";
+import { gitStatus, loadContent, publish, saveContent } from "./api";
 import {
+  CONTENT_NAMES,
+  GALLERY_COLLS,
   convertLegacy,
   duplicateBlock,
   insertBlock,
   isBlockBody,
+  keyAll,
+  lintOthers,
   lintProject,
+  listDuplicate,
+  listRemove,
+  listReorder,
+  listShift,
+  listUpdate,
   locate,
   makeBlock,
+  makeExperience,
+  makeExperiment,
+  makeGalleryItem,
   moveTo,
   newProject,
   removeBlock,
@@ -16,30 +28,75 @@ import {
   stripKeys,
   summarize,
   updateBlock,
-  withKeys,
 } from "./model";
 import { BlockList, PageHead } from "./Canvas";
+import { AboutEditor, ExperimentsEditor, GalleryEditor } from "./Collections";
 import Inspector from "./Inspector";
-import ProjectList from "./ProjectList";
+import Sidebar from "./ProjectList";
 import { PreviewPane } from "./Preview";
 import { MediaProvider } from "./MediaField";
-import { FormatBar } from "./RichText";
 
 const HISTORY = 80;
 const COALESCE_MS = 1200; // a burst of typing is one undo step
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
+
+// remembered between visits (per browser)
+const pref = (k, d) => {
+  try {
+    const v = localStorage.getItem(`cms.${k}`);
+    return v == null ? d : JSON.parse(v);
+  } catch {
+    return d;
+  }
+};
+const setPref = (k, v) => {
+  try {
+    localStorage.setItem(`cms.${k}`, JSON.stringify(v));
+  } catch {}
+};
+
+// ?v=project:<slug> | gallery:<coll> | about
+const viewToParam = (v, projects) =>
+  v.kind === "project" ? `project:${projects.find((p) => p._k === v.key)?.slug || ""}` : v.kind === "gallery" ? `gallery:${v.coll}` : "about";
+const paramToView = (param, projects) => {
+  const [kind, rest] = String(param || "").split(":");
+  if (kind === "gallery" && GALLERY_COLLS[rest]) return { kind, coll: rest };
+  if (kind === "about") return { kind };
+  const p = projects.find((x) => x.slug === rest) || projects[0];
+  return p ? { kind: "project", key: p._k } : { kind: "about" };
+};
+
+const LIST_DIR = { designs: "gallery/designs", photos: "gallery/photos", craft: "gallery/craft", experiments: "gallery/experiments" };
 
 export default function Admin() {
-  const [projects, setProjects] = useState(null);
-  const [savedJSON, setSavedJSON] = useState("");
-  const [selected, setSelected] = useState(null); // project _k
-  const [blockKey, setBlockKey] = useState(null); // selected block _k, null = page
-  const [activeEditor, setActiveEditor] = useState(null);
+  const [doc, setDoc] = useState(null);
+  const [saved, setSaved] = useState({});
+  const [view, setViewState] = useState({ kind: "project", key: null });
+  const [sel, setSel] = useState(null); // selected block or item _k
   const [status, setStatus] = useState({ state: "loading" });
   const [toasts, setToasts] = useState([]);
   const [panel, setPanel] = useState(null); // "issues" | "publish" | "preview"
   const [git, setGit] = useState(null);
+  const [insOpen, setInsOpenState] = useState(() => (isPhone() ? false : pref("ins", true)));
+  const [navOpen, setNavOpen] = useState(false);
+  const [mode, setModeState] = useState(() => pref("mode", "page")); // "page" | "outline"
+  const [headFolded, setHeadFoldedState] = useState(() => pref("head", false));
+  const [folded, setFolded] = useState(() => new Set());
   const hist = useRef({ past: [], future: [], lastKind: null, lastAt: 0 });
   const [, bump] = useState(0);
+
+  const setInsOpen = (v) => {
+    setInsOpenState(v);
+    if (!isPhone()) setPref("ins", v);
+  };
+  const setMode = (v) => {
+    setModeState(v);
+    setPref("mode", v);
+  };
+  const setHeadFolded = (v) => {
+    setHeadFoldedState(v);
+    setPref("head", v);
+  };
 
   const toast = useCallback((msg, level = "info", undo) => {
     const id = Math.random();
@@ -51,13 +108,15 @@ export default function Admin() {
 
   // ---------- load ----------
   const load = useCallback(
-    async (slug) => {
-      const data = await loadProjects();
-      const keyed = withKeys(data);
-      setProjects(keyed);
-      setSavedJSON(JSON.stringify(data));
-      setSelected((keyed.find((p) => p.slug === slug) || keyed[0])?._k || null);
-      setBlockKey(null);
+    async (param) => {
+      const data = await loadContent();
+      const keyed = keyAll(data);
+      setDoc(keyed);
+      const s = {};
+      for (const n of CONTENT_NAMES) s[n] = JSON.stringify(data[n]);
+      setSaved(s);
+      setViewState(paramToView(param, keyed.projects));
+      setSel(null);
       hist.current = { past: [], future: [], lastKind: null, lastAt: 0 };
       setStatus({ state: "saved" });
       refreshGit();
@@ -66,44 +125,22 @@ export default function Admin() {
   );
 
   useEffect(() => {
-    load(new URLSearchParams(window.location.search).get("p")).catch((e) => setStatus({ state: "error", msg: e.message }));
+    const q = new URLSearchParams(window.location.search);
+    load(q.get("v") || (q.get("p") ? `project:${q.get("p")}` : "")).catch((e) => setStatus({ state: "error", msg: e.message }));
   }, [load]);
 
-  const dirty = useMemo(() => !!projects && JSON.stringify(stripKeys(projects)) !== savedJSON, [projects, savedJSON]);
+  const dirtyNames = useMemo(
+    () => new Set(doc ? CONTENT_NAMES.filter((n) => JSON.stringify(stripKeys(doc[n])) !== saved[n]) : []),
+    [doc, saved]
+  );
+  const dirty = dirtyNames.size > 0;
 
-  // pick up edits made outside the CMS (for example by Claude) when you come back to the tab
-  useEffect(() => {
-    const onFocus = async () => {
-      refreshGit();
-      if (dirty || !projects) return;
-      try {
-        const data = await loadProjects();
-        if (JSON.stringify(data) !== savedJSON) {
-          await load(projects.find((p) => p._k === selected)?.slug);
-          toast("Reloaded: projects.json changed on disk");
-        }
-      } catch {}
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [dirty, projects, savedJSON, selected, load, toast, refreshGit]);
-
-  useEffect(() => {
-    const warn = (e) => {
-      if (!dirty) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
-
-  // ---------- change + history (kept outside React state so StrictMode can't double-record) ----------
+  // ---------- change + history (outside React state so StrictMode can't double-record) ----------
   const live = useRef(null);
-  live.current = projects;
+  live.current = doc;
   const apply = (next) => {
     live.current = next;
-    setProjects(next);
+    setDoc(next);
     bump((n) => n + 1);
   };
   const commit = useCallback((updater, kind = "op") => {
@@ -136,22 +173,21 @@ export default function Admin() {
     apply(h.future.pop());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const project = projects?.find((p) => p._k === selected) || null;
-  const idx = projects ? projects.findIndex((p) => p._k === selected) : -1;
-  const block = project && blockKey && isBlockBody(project.body) ? locate(project.body, blockKey)?.block || null : null;
-
-  const setProject = useCallback((fn, kind) => commit((list) => list.map((p) => (p._k === selected ? fn(p) : p)), kind), [commit, selected]);
-  const setBody = useCallback((fn, kind) => setProject((p) => ({ ...p, body: fn(p.body) }), kind), [setProject]);
-
   // ---------- save ----------
   const save = useCallback(async () => {
     const cur = live.current;
     if (!cur) return false;
+    const names = CONTENT_NAMES.filter((n) => JSON.stringify(stripKeys(cur[n])) !== saved[n]);
+    if (!names.length) return true;
     setStatus({ state: "saving" });
     try {
-      const data = stripKeys(cur);
-      await saveProjects(data);
-      setSavedJSON(JSON.stringify(data));
+      const next = { ...saved };
+      for (const n of names) {
+        const data = stripKeys(cur[n]);
+        await saveContent(n, data);
+        next[n] = JSON.stringify(data);
+      }
+      setSaved(next);
       setStatus({ state: "saved" });
       refreshGit();
       return true;
@@ -160,46 +196,162 @@ export default function Admin() {
       toast(e.message, "error");
       return false;
     }
-  }, [toast, refreshGit]);
+  }, [saved, toast, refreshGit]);
+
+  // pick up edits made outside the CMS (for example by Claude) when you come back to the tab
+  useEffect(() => {
+    const onFocus = async () => {
+      refreshGit();
+      if (dirty || !doc) return;
+      try {
+        const data = await loadContent();
+        if (CONTENT_NAMES.some((n) => JSON.stringify(data[n]) !== saved[n])) {
+          await load(viewToParam(view, doc.projects));
+          toast("Reloaded: content changed on disk");
+        }
+      } catch {}
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [dirty, doc, saved, view, load, toast, refreshGit]);
+
+  useEffect(() => {
+    const warn = (e) => {
+      if (!dirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  // ---------- views ----------
+  const setView = useCallback((v) => {
+    setViewState(v);
+    setSel(null);
+    setNavOpen(false);
+    document.querySelector(".cms-canvas")?.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (!doc) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("p");
+    url.searchParams.set("v", viewToParam(view, doc.projects));
+    window.history.replaceState(null, "", url);
+  }, [view, doc?.projects]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const projects = doc?.projects || [];
+  const project = view.kind === "project" ? projects.find((p) => p._k === view.key) || null : null;
+  const idx = project ? projects.indexOf(project) : -1;
+  const block = project && sel && isBlockBody(project.body) ? locate(project.body, sel)?.block || null : null;
+
+  const setProject = useCallback(
+    (fn, kind) => commit((d) => ({ ...d, projects: d.projects.map((p) => (p._k === view.key ? fn(p) : p)) }), kind),
+    [commit, view.key]
+  );
+  const setBody = useCallback((fn, kind) => setProject((p) => ({ ...p, body: fn(p.body) }), kind), [setProject]);
+
+  // the list behind a Gallery, Experiments or About view
+  const getList = useCallback(
+    (d) =>
+      view.kind === "gallery" ? (view.coll === "experiments" ? d.experiments : d.gallery[view.coll]) : view.kind === "about" ? d.about.experience : [],
+    [view]
+  );
+  const putList = useCallback(
+    (d, list) =>
+      view.kind === "gallery"
+        ? view.coll === "experiments"
+          ? { ...d, experiments: list }
+          : { ...d, gallery: { ...d.gallery, [view.coll]: list } }
+        : view.kind === "about"
+        ? { ...d, about: { ...d.about, experience: list } }
+        : d,
+    [view]
+  );
+  const setList = useCallback((fn, kind) => commit((d) => putList(d, fn(getList(d))), kind), [commit, getList, putList]);
+  const items = doc ? getList(doc) || [] : [];
+  const item = sel ? items.find((x) => x._k === sel) || null : null;
 
   // ---------- issues ----------
-  const allIssues = useMemo(() => (projects ? projects.flatMap((p) => lintProject(p, projects)) : []), [projects]);
-  const issues = useMemo(() => allIssues.filter((i) => i.project === selected), [allIssues, selected]);
+  const allIssues = useMemo(() => {
+    if (!doc) return [];
+    const proj = doc.projects.flatMap((p) => lintProject(p, doc.projects).map((i) => ({ ...i, view: { kind: "project", key: p._k } })));
+    return [...proj, ...lintOthers(doc)];
+  }, [doc]);
+  const sameView = (a, b) => a.kind === b.kind && a.key === b.key && a.coll === b.coll;
+  const viewIssues = useMemo(() => allIssues.filter((i) => sameView(i.view, view)), [allIssues, view]);
   const issuesByKey = useMemo(() => {
     const m = new Map();
-    for (const i of issues) if (i.key) m.set(i.key, (m.get(i.key) || []).concat(i));
+    for (const i of viewIssues) if (i.key) m.set(i.key, (m.get(i.key) || []).concat(i));
     return m;
-  }, [issues]);
-  const errorCount = useCallback((pk) => allIssues.filter((i) => i.project === pk && i.level === "error").length, [allIssues]);
+  }, [viewIssues]);
+  const errorCount = useCallback(
+    (pk) => allIssues.filter((i) => i.view.kind === "project" && i.view.key === pk && i.level === "error").length,
+    [allIssues]
+  );
 
-  const reveal = useCallback((key) => {
-    setBlockKey(key);
-    setTimeout(() => document.querySelector(`.cms-canvas [data-key="${key}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30);
+  // on phones the settings panel is a bottom sheet: it opens with a selection and closes without one
+  const select = useCallback((k) => {
+    setSel(k);
+    if (isPhone()) setInsOpenState(!!k);
   }, []);
+  const reveal = useCallback(
+    (key) => {
+      select(key);
+      setTimeout(() => document.querySelector(`.cms-canvas [data-key="${key}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 40);
+    },
+    [select]
+  );
 
   const subcases = useMemo(
     () => (project && isBlockBody(project.body) ? project.body.filter((b) => b?.type === "subcase").map((b) => ({ _k: b._k, title: b.title })) : []),
     [project]
   );
 
+  // block context for case studies
   const ctx = useMemo(
     () => ({
-      selectedKey: blockKey,
+      selectedKey: sel,
       issuesByKey,
       subcases,
       toast,
-      setActiveEditor,
-      select: (k) => setBlockKey(k),
+      outline: mode === "outline",
+      collapsed: folded,
+      setActiveEditor: () => {},
+      select,
+      toggleCollapse: (k) =>
+        setFolded((s) => {
+          const n = new Set(s);
+          n.has(k) ? n.delete(k) : n.add(k);
+          return n;
+        }),
+      openInPage: (k) => {
+        setMode("page");
+        setFolded((s) => {
+          const n = new Set(s);
+          n.delete(k);
+          const loc = project && locate(project.body, k);
+          if (loc?.containerKey) n.delete(loc.containerKey);
+          return n;
+        });
+        reveal(k);
+      },
       update: (key, patch, kind = "type") => setBody((body) => updateBlock(body, key, patch), kind),
       remove: (key) => {
         const name = project ? summarize(locate(project.body, key)?.block) : "";
         setBody((body) => removeBlock(body, key));
-        setBlockKey(null);
+        setSel(null);
         toast(`Deleted “${name.slice(0, 40)}”`, "info", true);
       },
       shift: (key, d) => setBody((body) => shift(body, key, d)),
       moveTo: (key, target) => {
         setBody((body) => moveTo(body, key, target));
+        if (target) setFolded((s) => {
+          const n = new Set(s);
+          n.delete(target);
+          return n;
+        });
         reveal(key);
       },
       duplicate: (key) => setBody((body) => duplicateBlock(body, key)),
@@ -207,79 +359,141 @@ export default function Admin() {
       insert: (containerKey, index, type) => {
         const b = makeBlock(type);
         setBody((body) => insertBlock(body, containerKey, index, b));
+        if (containerKey) setFolded((s) => {
+          const n = new Set(s);
+          n.delete(containerKey);
+          return n;
+        });
         reveal(b._k);
       },
     }),
-    [blockKey, issuesByKey, subcases, toast, setBody, project, reveal]
+    [sel, issuesByKey, subcases, toast, mode, folded, select, setBody, project, reveal] // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  // list context for Gallery, Experiments, About
+  const lctx = useMemo(
+    () => ({
+      selectedKey: sel,
+      toast,
+      setActiveEditor: () => {},
+      select,
+      update: (k, patch, kind = "type") => setList((l) => listUpdate(l, k, patch), kind),
+      reorder: (from, to) => setList((l) => listReorder(l, from, to)),
+      shift: (k, d) => setList((l) => listShift(l, k, d)),
+      duplicate: (k) => setList((l) => listDuplicate(l, k)),
+      remove: (k) => {
+        setList((l) => listRemove(l, k));
+        setSel(null);
+        toast("Deleted", "info", true);
+      },
+      append: (patches) => {
+        const make = view.kind === "about" ? makeExperience : view.coll === "experiments" ? makeExperiment : makeGalleryItem;
+        const made = patches.map((p) => ({ ...make(), ...p }));
+        setList((l) => [...l, ...made], "op");
+        if (made.length) reveal(made[made.length - 1]._k);
+      },
+    }),
+    [sel, toast, select, setList, view, reveal]
+  );
+
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
+  const lctxRef = useRef(lctx);
+  lctxRef.current = lctx;
 
   // ---------- keyboard ----------
   useEffect(() => {
     const onKey = (e) => {
       const mod = e.metaKey || e.ctrlKey;
       const typing = e.target.closest?.("input, textarea, select, [contenteditable='true']");
-      if (mod && e.key.toLowerCase() === "s") {
+      const k = e.key.toLowerCase();
+      if (mod && k === "s") {
         e.preventDefault();
         save();
         return;
       }
+      if (mod && e.key === "\\") {
+        e.preventDefault();
+        setInsOpen(!insOpen);
+        return;
+      }
       if (e.key === "Escape") {
         if (panel) setPanel(null);
+        else if (navOpen) setNavOpen(false);
         else if (typing) e.target.blur();
-        else setBlockKey(null);
+        else select(null);
         return;
       }
       if (typing) return;
-      if (mod && e.key.toLowerCase() === "z") {
+      if (mod && k === "z") {
         e.preventDefault();
         e.shiftKey ? redo() : undo();
-      } else if (mod && e.key.toLowerCase() === "y") {
+      } else if (mod && k === "y") {
         e.preventDefault();
         redo();
-      } else if ((e.key === "Backspace" || e.key === "Delete") && blockKey && !panel) {
+      } else if ((e.key === "Backspace" || e.key === "Delete") && sel && !panel) {
         e.preventDefault();
-        ctxRef.current.remove(blockKey);
+        (view.kind === "project" ? ctxRef.current : lctxRef.current).remove(sel);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [save, undo, redo, panel, blockKey]);
-
-  // keep ?p=slug in the address bar so a reload lands on the same project
-  useEffect(() => {
-    if (!project) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("p", project.slug);
-    window.history.replaceState(null, "", url);
-  }, [project?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [save, undo, redo, panel, navOpen, sel, view.kind, insOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- render ----------
-  if (status.state === "loading" && !projects) return <div className="cms-boot">Loading content…</div>;
-  if (!projects) return <div className="cms-boot error">Couldn't load projects.json: {status.msg}</div>;
+  if (status.state === "loading" && !doc) return <div className="cms-boot">Loading content…</div>;
+  if (!doc) return <div className="cms-boot error">Couldn't load content: {status.msg}</div>;
 
   const h = hist.current;
   const errors = allIssues.filter((i) => i.level === "error");
   const warns = allIssues.filter((i) => i.level === "warn");
   const pending = git ? git.content.length + (git.unpushed || 0) : 0;
-  const blockIssues = blockKey ? issuesByKey.get(blockKey) || [] : [];
-  const pageIssues = issues.filter((i) => !i.key);
+  const viewTitle =
+    view.kind === "project" ? project?.title || "Untitled" : view.kind === "gallery" ? `Gallery · ${GALLERY_COLLS[view.coll].label}` : "About";
+  const sitePath = view.kind === "project" ? `/work/${project?.slug}` : view.kind === "gallery" ? (view.coll === "craft" ? "/" : `/gallery#${view.coll === "designs" ? "design" : view.coll === "photos" ? "photo" : "experiments"}`) : "/about";
+  const dir = view.kind === "project" ? (project ? `work/${project.slug}` : "") : view.kind === "gallery" ? LIST_DIR[view.coll] : "about";
+  const counts = {
+    designs: doc.gallery.designs.length,
+    photos: doc.gallery.photos.length,
+    craft: doc.gallery.craft.length,
+    experiments: doc.experiments.length,
+    about: doc.about.experience.length,
+  };
 
   return (
-    <div className="cms">
+    <div className={`cms${insOpen ? " ins-on" : " ins-off"}${navOpen ? " nav-on" : ""}`}>
       <header className="cms-top">
         <div className="cms-brand">
+          <button
+            type="button"
+            className="cms-icon cms-burger"
+            aria-label="Show pages"
+            aria-expanded={navOpen}
+            onClick={() => {
+              setNavOpen(!navOpen);
+              if (isPhone()) select(null);
+            }}
+          >
+            ☰
+          </button>
           <strong>CMS</strong>
           <span className="cms-sep" />
-          <span className="cms-top-title">{project?.title || "Untitled"}</span>
+          <span className="cms-top-title">{viewTitle}</span>
         </div>
 
         <div className="cms-top-mid">
           <button type="button" className="cms-icon" title="Undo (⌘Z)" aria-label="Undo" disabled={!h.past.length} onClick={undo}>↶</button>
           <button type="button" className="cms-icon" title="Redo (⇧⌘Z)" aria-label="Redo" disabled={!h.future.length} onClick={redo}>↷</button>
-          <span className="cms-tool-sep" />
-          <FormatBar editor={activeEditor} />
+          {view.kind === "project" && project && isBlockBody(project.body) ? (
+            <div className="cms-seg cms-mode" role="group" aria-label="View">
+              <button type="button" className={mode === "page" ? "on" : ""} aria-pressed={mode === "page"} onClick={() => setMode("page")} title="Edit on the page">
+                Page
+              </button>
+              <button type="button" className={mode === "outline" ? "on" : ""} aria-pressed={mode === "outline"} onClick={() => setMode("outline")} title="One line per block, to skim and reorder">
+                Outline
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="cms-top-right">
@@ -291,7 +505,11 @@ export default function Admin() {
           >
             {errors.length ? `${errors.length} to fix` : warns.length ? `${warns.length} to check` : "No issues"}
           </button>
-          <button type="button" className="cms-btn sm ghost" onClick={() => setPanel("preview")}>Preview</button>
+          {view.kind === "project" ? (
+            <button type="button" className="cms-btn sm ghost cms-hide-sm" onClick={() => setPanel("preview")}>Preview</button>
+          ) : (
+            <a className="cms-btn sm ghost cms-hide-sm" href={sitePath} target="_blank" rel="noreferrer" title="Opens the saved version">Open page ↗</a>
+          )}
           <span className={`cms-status ${dirty ? "dirty" : status.state}`} role="status">
             {status.state === "saving" ? "Saving…" : status.state === "error" ? "Save failed" : dirty ? "Unsaved" : "Saved"}
           </span>
@@ -309,49 +527,53 @@ export default function Admin() {
           >
             Publish{pending || dirty ? <span className="cms-badge">{dirty ? "•" : pending}</span> : null}
           </button>
+          <button
+            type="button"
+            className={`cms-icon cms-panel-btn${insOpen ? " on" : ""}`}
+            title={insOpen ? "Hide settings panel (⌘\\)" : "Show settings panel (⌘\\)"}
+            aria-label={insOpen ? "Hide settings panel" : "Show settings panel"}
+            aria-pressed={insOpen}
+            onClick={() => setInsOpen(!insOpen)}
+          >
+            ▥
+          </button>
         </div>
       </header>
 
-      <ProjectList
+      {navOpen ? <div className="cms-nav-scrim" onClick={() => setNavOpen(false)} /> : null}
+      <Sidebar
         projects={projects}
-        selected={selected}
-        onSelect={(k) => {
-          setSelected(k);
-          setBlockKey(null);
-          setActiveEditor(null);
-          document.querySelector(".cms-canvas")?.scrollTo(0, 0);
-        }}
-        onReorder={(from, to) =>
-          commit((list) => {
-            const a = list.findIndex((p) => p._k === from);
-            const b = list.findIndex((p) => p._k === to);
-            const next = [...list];
-            const [it] = next.splice(a, 1);
-            next.splice(b, 0, it);
-            return next;
-          })
-        }
+        view={view}
+        onView={setView}
+        counts={counts}
+        dirtyNames={dirtyNames}
+        onReorder={(from, to) => commit((d) => ({ ...d, projects: listReorder(d.projects, from, to) }))}
         onAdd={() => {
           const p = newProject(projects);
-          commit((list) => [...list, p]);
-          setSelected(p._k);
-          setBlockKey(null);
+          commit((d) => ({ ...d, projects: [...d.projects, p] }));
+          setView({ kind: "project", key: p._k });
         }}
         issueCount={errorCount}
       />
 
-      <main
-        className="cms-canvas"
-        onMouseDown={(e) => {
-          if (e.target.closest(".cms-gutter, .cms-add")) return;
-          const blk = e.target.closest(".cms-blk");
-          setBlockKey(blk ? blk.dataset.key : null);
-        }}
-      >
-        {project ? (
-          <MediaProvider slug={project.slug}>
+      <MediaProvider dir={dir}>
+        <main
+          className={`cms-canvas${mode === "outline" && view.kind === "project" ? " is-outline" : ""}`}
+          onMouseDown={(e) => {
+            if (e.target.closest(".cms-gutter, .cms-add, .cms-bulk, .cms-add-btn, .cms-fold, .cms-folded-note, .cms-slash, .cms-bubble")) return;
+            const el = e.target.closest(".cms-blk, .cms-gtile, .cms-xtile, .cms-exp");
+            select(el ? el.dataset.key : null);
+          }}
+        >
+          {view.kind === "project" && project ? (
             <div className="cms-page">
-              <PageHead project={project} selected={!blockKey} onChange={(patch) => setProject((p) => ({ ...p, ...patch }), "type")} />
+              <PageHead
+                project={project}
+                selected={!sel}
+                collapsed={headFolded || mode === "outline"}
+                onToggle={() => (mode === "outline" ? setMode("page") : setHeadFolded(!headFolded))}
+                onChange={(patch) => setProject((p) => ({ ...p, ...patch }), "type")}
+              />
               {isBlockBody(project.body) ? (
                 <div className="proj-body">
                   <BlockList blocks={project.body} ctx={ctx} />
@@ -360,8 +582,8 @@ export default function Admin() {
                 <div className="cms-legacy">
                   <p className="cms-legacy-k">Old simple layout</p>
                   <p>
-                    This page is still plain paragraphs plus a list of images, so it can't be edited block by block. Converting keeps every
-                    word and image and switches it to the same wide case study layout as the Condé Nast page.
+                    This page is still plain paragraphs plus a list of images, so it can't be edited block by block. Converting keeps every word and image and
+                    switches it to the same wide case study layout as the Condé Nast page.
                   </p>
                   <button type="button" className="cms-btn primary" onClick={() => setProject((p) => convertLegacy(p))}>
                     Convert to blocks
@@ -369,31 +591,48 @@ export default function Admin() {
                 </div>
               )}
             </div>
-          </MediaProvider>
-        ) : (
-          <div className="cms-empty">No project selected.</div>
-        )}
-      </main>
+          ) : view.kind === "gallery" && view.coll === "experiments" ? (
+            <div className="cms-page wide">
+              <ExperimentsEditor items={doc.experiments} ctx={lctx} />
+            </div>
+          ) : view.kind === "gallery" ? (
+            <div className="cms-page wide">
+              <GalleryEditor coll={view.coll} items={doc.gallery[view.coll]} ctx={lctx} />
+            </div>
+          ) : view.kind === "about" ? (
+            <div className="cms-page">
+              <AboutEditor about={doc.about} ctx={lctx} setAbout={(patch, kind = "type") => commit((d) => ({ ...d, about: { ...d.about, ...patch } }), kind)} />
+            </div>
+          ) : (
+            <div className="cms-empty">Pick something on the left.</div>
+          )}
+        </main>
 
-      {project ? (
-        <MediaProvider slug={project.slug}>
+        {insOpen ? (
           <Inspector
+            view={view}
             project={project}
             block={block}
+            item={item}
+            items={items}
             ctx={ctx}
+            lctx={lctx}
             toast={toast}
-            blockIssues={blockIssues}
-            pageIssues={pageIssues}
+            blockIssues={sel ? issuesByKey.get(sel) || [] : []}
+            itemIssues={sel ? issuesByKey.get(sel) || [] : []}
+            pageIssues={viewIssues.filter((i) => !i.key)}
+            onHide={() => setInsOpen(false)}
             onPage={(patch, kind = "type") => setProject((p) => ({ ...p, ...patch }), kind)}
             onDeleteProject={() => {
               const next = projects[idx + 1] || projects[idx - 1];
-              commit((list) => list.filter((p) => p._k !== selected));
-              setSelected(next?._k || null);
-              toast(`Deleted “${project.title}”`, "info", true);
+              const title = project?.title;
+              commit((d) => ({ ...d, projects: d.projects.filter((p) => p._k !== view.key) }));
+              setView(next ? { kind: "project", key: next._k } : { kind: "about" });
+              toast(`Deleted “${title}”`, "info", true);
             }}
           />
-        </MediaProvider>
-      ) : null}
+        ) : null}
+      </MediaProvider>
 
       {panel === "issues" ? (
         <Popover onClose={() => setPanel(null)} className="cms-issues">
@@ -407,13 +646,14 @@ export default function Admin() {
                     <button
                       type="button"
                       onClick={() => {
-                        setSelected(i.project);
                         setPanel(null);
-                        if (i.key) setTimeout(() => reveal(i.key), 0);
-                        else setBlockKey(null);
+                        setView(i.view);
+                        if (i.key) setTimeout(() => reveal(i.key), 30);
                       }}
                     >
-                      <span className="cms-mono">{projects.find((p) => p._k === i.project)?.slug}</span>
+                      <span className="cms-mono">
+                        {i.view.kind === "project" ? projects.find((p) => p._k === i.view.key)?.slug : i.view.kind === "gallery" ? GALLERY_COLLS[i.view.coll].label : "about"}
+                      </span>
                       {i.msg}
                     </button>
                   </li>
@@ -422,8 +662,8 @@ export default function Admin() {
           ) : (
             <p className="cms-help">No em dashes, missing alt text or clashing anchors.</p>
           )}
-          {allIssues
-            .filter((i) => i.level === "info" && i.project === selected)
+          {viewIssues
+            .filter((i) => i.level === "info")
             .map((i, n) => (
               <p key={n} className="cms-help">{i.msg}</p>
             ))}
@@ -457,7 +697,7 @@ export default function Admin() {
               proj={project}
               prevP={idx > 0 ? projects[idx - 1] : null}
               nextP={idx > -1 && idx < projects.length - 1 ? projects[idx + 1] : null}
-              focusKey={blockKey}
+              focusKey={sel}
               focusTick={0}
               onClose={() => setPanel(null)}
             />
@@ -534,7 +774,8 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
           <>
             {wrongBranch ? (
               <p className="cms-callout error">
-                This folder is on the branch <b>{git.branch}</b>. Publish only sends to <b>{git.publishBranch}</b>, so switch branches first (in VS Code, click the branch name at the bottom left).
+                This folder is on the branch <b>{git.branch}</b>. Publish only sends to <b>{git.publishBranch}</b>, so switch branches first (in VS Code, click the
+                branch name at the bottom left).
               </p>
             ) : null}
 
@@ -560,7 +801,7 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
             </label>
 
             <p className="cms-help">
-              Sends only <span className="cms-mono">projects.json</span> and images in <span className="cms-mono">public/work</span>.
+              Sends only the content files in <span className="cms-mono">src/content</span> and images under <span className="cms-mono">public/</span>.
               {git.other.length
                 ? ` ${git.other.length} other changed file${git.other.length > 1 ? "s" : ""} in your folder stay${git.other.length > 1 ? "" : "s"} out.`
                 : ""}

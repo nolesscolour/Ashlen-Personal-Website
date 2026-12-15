@@ -1,18 +1,195 @@
-import { useState } from "react";
-import { BLOCK_TYPES, locate, slugify } from "./model";
+import { useEffect, useState } from "react";
+import { BLOCK_TYPES, GALLERY_COLLS, locate, slugify } from "./model";
+import { measure } from "./api";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
 
-// Right panel. Nothing selected: page settings. A block selected: its settings and actions.
-export default function Inspector({ project, block, ctx, pageIssues, blockIssues, onPage, onDeleteProject, toast }) {
+// Right panel. Shows settings for whatever is selected, or for the page when nothing is.
+export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide }) {
+  let body = null;
+  if (view.kind === "project" && project)
+    body = block ? (
+      <BlockSettings key={block._k} b={block} project={project} ctx={ctx} issues={blockIssues} toast={toast} />
+    ) : (
+      <PageSettings project={project} onChange={onPage} onDelete={onDeleteProject} issues={pageIssues} toast={toast} />
+    );
+  else if (view.kind === "gallery" && view.coll === "experiments")
+    body = item ? <ExperimentSettings key={item._k} x={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll="experiments" count={items.length} />;
+  else if (view.kind === "gallery")
+    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll={view.coll} count={items.length} />;
+  else if (view.kind === "about")
+    body = item ? <ExperienceSettings key={item._k} e={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <AboutInfo />;
+
   return (
     <aside className="cms-inspector" aria-label="Settings">
-      {block ? (
-        <BlockSettings key={block._k} b={block} project={project} ctx={ctx} issues={blockIssues} toast={toast} />
-      ) : (
-        <PageSettings project={project} onChange={onPage} onDelete={onDeleteProject} issues={pageIssues} toast={toast} />
-      )}
+      {body}
     </aside>
+  );
+}
+
+// ---------- shared bits for list items (gallery images, experiments, roles) ----------
+function ItemHead({ title, sub, onClose }) {
+  return (
+    <div className="cms-ins-head">
+      <div>
+        <div className="cms-ins-type">{title}</div>
+        {sub ? <div className="cms-help">{sub}</div> : null}
+      </div>
+      <button type="button" className="cms-icon" title="Deselect (Esc)" aria-label="Deselect" onClick={onClose}>✕</button>
+    </div>
+  );
+}
+
+function ItemActions({ k, items, lctx, prevLabel = "↑ Up", nextLabel = "↓ Down" }) {
+  const i = items.findIndex((x) => x._k === k);
+  return (
+    <div className="cms-ins-actions">
+      <button type="button" className="cms-btn sm ghost" disabled={i <= 0} onClick={() => lctx.shift(k, -1)}>{prevLabel}</button>
+      <button type="button" className="cms-btn sm ghost" disabled={i < 0 || i >= items.length - 1} onClick={() => lctx.shift(k, 1)}>{nextLabel}</button>
+      <button type="button" className="cms-btn sm ghost" onClick={() => lctx.duplicate(k)}>Duplicate</button>
+      <button type="button" className="cms-btn sm ghost danger-text" onClick={() => lctx.remove(k)}>Delete</button>
+    </div>
+  );
+}
+
+function CollInfo({ coll, count }) {
+  const def = GALLERY_COLLS[coll];
+  return (
+    <div className="cms-ins">
+      <div className="cms-ins-head">
+        <div>
+          <div className="cms-ins-type">{def.label}</div>
+          <div className="cms-help">{def.hint}</div>
+        </div>
+      </div>
+      <p className="cms-help">
+        {count} item{count === 1 ? "" : "s"}. Click one to edit it, drag the handle in its corner to reorder
+        {coll === "experiments" ? "." : ", or drop several files at once on the box under the grid."}
+      </p>
+      {coll !== "experiments" ? (
+        <p className="cms-help">Width and height fill in from the image when you upload, so the page can save space for it before it loads.</p>
+      ) : null}
+    </div>
+  );
+}
+
+function AboutInfo() {
+  return (
+    <div className="cms-ins">
+      <div className="cms-ins-head">
+        <div>
+          <div className="cms-ins-type">About page</div>
+          <div className="cms-help">Click a role to edit its dates, photo and points.</div>
+        </div>
+      </div>
+      <p className="cms-help">The intro supports bold, italic and links from the top bar. Each paragraph you type is a paragraph on the page.</p>
+    </div>
+  );
+}
+
+function GalleryItemSettings({ it, items, lctx, issues, toast }) {
+  const set = (patch, kind = "type") => lctx.update(it._k, patch, kind);
+  const i = items.findIndex((x) => x._k === it._k);
+  return (
+    <div className="cms-ins">
+      <ItemHead title="Image" sub={`${i + 1} of ${items.length}`} onClose={() => lctx.select(null)} />
+      <ItemActions k={it._k} items={items} lctx={lctx} prevLabel="← Earlier" nextLabel="Later →" />
+      <Issues list={issues} />
+      <MediaControls
+        noAlt
+        value={{ src: it.src }}
+        toast={toast}
+        onChange={async (p, kind) => {
+          set(p, kind);
+          if (p.src) {
+            const size = await measure(p.src);
+            if (size) set({ w: size[0], h: size[1] }, "op");
+          }
+        }}
+      />
+      <Area label="Caption" help="Shown under the image and used as its alt text" value={it.caption} onChange={(v) => set({ caption: v })} />
+      <div className="cms-pair2">
+        <Field label="Width" value={String(it.w ?? "")} onChange={(v) => set({ w: Number(v.replace(/\D/g, "")) || 0 })} />
+        <Field label="Height" value={String(it.h ?? "")} onChange={(v) => set({ h: Number(v.replace(/\D/g, "")) || 0 })} />
+      </div>
+      {it.src ? (
+        <button
+          type="button"
+          className="cms-btn sm ghost"
+          onClick={async () => {
+            const size = await measure(it.src);
+            if (size) set({ w: size[0], h: size[1] }, "op");
+          }}
+        >
+          Match the image's real size
+        </button>
+      ) : (
+        <p className="cms-help">Empty slots keep this shape as a grey placeholder.</p>
+      )}
+    </div>
+  );
+}
+
+function TagsField({ value, onChange }) {
+  const [raw, setRaw] = useState((value || []).join(", "));
+  useEffect(() => {
+    const parsed = raw.split(",").map((t) => t.trim()).filter(Boolean);
+    if (JSON.stringify(parsed) !== JSON.stringify(value || [])) setRaw((value || []).join(", "));
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Field
+      label="Tags"
+      help="Separate with commas"
+      value={raw}
+      onChange={(v) => {
+        setRaw(v);
+        onChange(v.split(",").map((t) => t.trim()).filter(Boolean));
+      }}
+    />
+  );
+}
+
+function ExperimentSettings({ x, items, lctx, issues, toast }) {
+  const set = (patch, kind = "type") => lctx.update(x._k, patch, kind);
+  const i = items.findIndex((y) => y._k === x._k);
+  const live = /^https?:\/\//.test(x.liveUrl || "");
+  return (
+    <div className="cms-ins">
+      <ItemHead title="Experiment" sub={`${i + 1} of ${items.length}`} onClose={() => lctx.select(null)} />
+      <ItemActions k={x._k} items={items} lctx={lctx} prevLabel="← Earlier" nextLabel="Later →" />
+      <Issues list={issues} />
+      <Field label="Title" value={x.title} onChange={(v) => set({ title: v })} />
+      <Field
+        mono
+        label="Live link"
+        help={live ? "The tile opens this in a new tab." : "Paste the full address starting with https:// to make the tile clickable."}
+        value={x.liveUrl === "#" ? "" : x.liveUrl}
+        placeholder="https://…"
+        onChange={(v) => set({ liveUrl: v.trim() || "#" })}
+      />
+      <TagsField value={x.tags} onChange={(tags) => set({ tags })} />
+      <MediaControls label="Thumbnail" noAlt value={{ src: x.thumb }} toast={toast} onChange={(p, kind) => set(p.src !== undefined ? { thumb: p.src } : {}, kind)} />
+    </div>
+  );
+}
+
+function ExperienceSettings({ e, items, lctx, issues, toast }) {
+  const set = (patch, kind = "type") => lctx.update(e._k, patch, kind);
+  const i = items.findIndex((y) => y._k === e._k);
+  return (
+    <div className="cms-ins">
+      <ItemHead title={e.company || "Role"} sub={`${i + 1} of ${items.length} · first one opens by default`} onClose={() => lctx.select(null)} />
+      <ItemActions k={e._k} items={items} lctx={lctx} />
+      <Issues list={issues} />
+      <Field label="Company" value={e.company} onChange={(v) => set({ company: v })} />
+      <Field label="Type" help="e.g. Founder, Publishing, Agency" value={e.type} onChange={(v) => set({ type: v })} />
+      <div className="cms-pair2">
+        <Field label="Start" value={e.start} placeholder="Jan 2024" onChange={(v) => set({ start: v })} />
+        <Field label="End" value={e.end} placeholder="Present" onChange={(v) => set({ end: v })} />
+      </div>
+      <Area label="Points" help="One line per point" value={(e.detail || []).join("\n")} onChange={(v) => set({ detail: v.split("\n") })} />
+      <MediaControls label="Logo or photo" noAlt value={{ src: e.photo }} toast={toast} onChange={(p, kind) => set(p.src !== undefined ? { photo: p.src } : {}, kind)} />
+    </div>
   );
 }
 
@@ -86,7 +263,7 @@ function BlockSettings({ b, project, ctx, issues, toast }) {
         <>
           <Field label="Eyebrow" help='Small mono label above the heading, like "TL;DR" or "01"' value={b.label} onChange={(v) => set({ label: v })} />
           <RailField value={b.id} from={b.heading || b.label} onChange={(v) => set({ id: v })} />
-          <p className="cms-help">Type the heading and body straight on the page. Formatting buttons are in the top bar.</p>
+          <p className="cms-help">Type the heading and body straight on the page. Select text to format it, or type / in the body to add a block below.</p>
         </>
       ) : null}
 

@@ -246,3 +246,100 @@ export const lintProject = (p, all = []) => {
   if (empty) add("info", `${empty} image slot${empty > 1 ? "s" : ""} still empty`);
   return out;
 };
+
+// ================= Gallery, AI Experiments, About =================
+
+const keyItem = (x) => (isObj(x) ? { ...x, _k: newKey() } : x);
+const keyList = (v) => (Array.isArray(v) ? v.map(keyItem) : []);
+
+// everything the CMS edits, with temporary keys for dragging
+export const keyAll = (c) => ({
+  projects: withKeys(c?.projects),
+  gallery: {
+    ...(c?.gallery || {}),
+    designs: keyList(c?.gallery?.designs),
+    photos: keyList(c?.gallery?.photos),
+    craft: keyList(c?.gallery?.craft),
+  },
+  experiments: keyList(c?.experiments),
+  about: { ...(c?.about || {}), experience: keyList(c?.about?.experience) },
+});
+
+export const CONTENT_NAMES = ["projects", "gallery", "experiments", "about"];
+
+export const GALLERY_COLLS = {
+  designs: { label: "Design", dir: "gallery/designs", hint: "Gallery page, Design tab" },
+  experiments: { label: "AI Experiments", hint: "Gallery page, AI Experiments tab" },
+  photos: { label: "Photo", dir: "gallery/photos", hint: "Gallery page, Photo tab" },
+  craft: { label: "Home strip", dir: "gallery/craft", hint: "The Craft strip on the Home page" },
+};
+
+export const makeGalleryItem = (patch = {}) => keyItem({ src: "", w: 1200, h: 900, caption: "", ...patch });
+export const makeExperiment = () => keyItem({ title: "New experiment", liveUrl: "", thumb: "", tags: [] });
+export const makeExperience = () =>
+  keyItem({ company: "Company", type: "", start: "", end: "Present", photo: "", detail: [] });
+
+// flat list helpers (by _k)
+export const listReorder = (list, from, to) => {
+  const a = list.findIndex((x) => x._k === from);
+  const b = list.findIndex((x) => x._k === to);
+  if (a < 0 || b < 0) return list;
+  const next = [...list];
+  const [it] = next.splice(a, 1);
+  next.splice(b, 0, it);
+  return next;
+};
+export const listShift = (list, key, d) => {
+  const i = list.findIndex((x) => x._k === key);
+  const j = i + d;
+  if (i < 0 || j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+};
+export const listUpdate = (list, key, patch) =>
+  list.map((x) => (x._k === key ? (typeof patch === "function" ? patch(x) : { ...x, ...patch }) : x));
+export const listRemove = (list, key) => list.filter((x) => x._k !== key);
+export const listDuplicate = (list, key) => {
+  const i = list.findIndex((x) => x._k === key);
+  if (i < 0) return list;
+  const next = [...list];
+  next.splice(i + 1, 0, keyItem(stripKeys(list[i])));
+  return next;
+};
+
+// About intro: stored as a list of paragraph strings (inline html), edited as one rich text body
+export const parasToHTML = (paras) => (Array.isArray(paras) ? paras : []).map((p) => `<p>${p}</p>`).join("");
+export const htmlToParas = (html) => {
+  if (!html) return [];
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+  return [...doc.body.firstChild.children].map((el) => el.innerHTML.trim()).filter(Boolean);
+};
+
+// em dashes anywhere, experiments that won't link yet
+const emIn = (v) => {
+  let hit = false;
+  walkStrings(v, (s) => {
+    if (s.includes(EM)) hit = true;
+  });
+  return hit;
+};
+export const lintOthers = (doc) => {
+  const out = [];
+  for (const [coll, def] of Object.entries(GALLERY_COLLS)) {
+    if (coll === "experiments") continue;
+    for (const it of doc.gallery?.[coll] || [])
+      if (emIn(it)) out.push({ level: "error", msg: `Em dash in ${def.label} caption`, key: it._k, view: { kind: "gallery", coll } });
+  }
+  for (const x of doc.experiments || []) {
+    if (emIn(x)) out.push({ level: "error", msg: `Em dash in “${x.title}”`, key: x._k, view: { kind: "gallery", coll: "experiments" } });
+    if (x.liveUrl && x.liveUrl !== "#" && !/^https?:\/\//.test(x.liveUrl))
+      out.push({ level: "warn", msg: `“${x.title}” link isn't a full https:// address, so the tile won't open`, key: x._k, view: { kind: "gallery", coll: "experiments" } });
+  }
+  const a = doc.about || {};
+  if (emIn({ intro: a.intro, introNote: a.introNote, aspirations: a.aspirations, email: a.email }))
+    out.push({ level: "error", msg: "Em dash in the About text", key: null, view: { kind: "about" } });
+  for (const e of a.experience || [])
+    if (emIn(e)) out.push({ level: "error", msg: `Em dash in experience: ${e.company}`, key: e._k, view: { kind: "about" } });
+  return out;
+};
