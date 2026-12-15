@@ -22,7 +22,7 @@ const git = (cwd, args, timeout = 60000) =>
       "git",
       args,
       { cwd, timeout, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } },
-      (err, stdout, stderr) => resolve({ ok: !err, code: err?.code, out: String(stdout).trim(), err: String(stderr).trim() })
+      (err, stdout, stderr) => resolve({ ok: !err, code: err?.code, out: String(stdout).replace(/\s+$/, ""), err: String(stderr).trim() })
     );
   });
 
@@ -101,7 +101,7 @@ export const cleanName = (raw) => {
     .basename(String(raw || ""), path.extname(String(raw || "")))
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return { base: base || "image", ext };
