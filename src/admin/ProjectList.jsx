@@ -4,7 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { GALLERY_COLLS } from "./model";
 
 // Left column, grouped the way the site is: Work, Gallery, About.
-export default function Sidebar({ projects, view, onView, onReorder, onAdd, issueCount, counts, dirtyNames }) {
+export default function Sidebar({ projects, view, onView, onReorder, onAdd, issueCount, counts, dirtyNames, onSignOut }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -54,6 +54,12 @@ export default function Sidebar({ projects, view, onView, onReorder, onAdd, issu
         </div>
         <NavItem on={isOn({ kind: "about" })} onClick={() => onView({ kind: "about" })} label="Bio and experience" count={counts.about} />
       </div>
+
+      {onSignOut ? (
+        <button type="button" className="cms-side-add cms-signout" onClick={onSignOut}>
+          Sign out
+        </button>
+      ) : null}
     </nav>
   );
 }

@@ -7,8 +7,9 @@ import "./styles/global.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
-// The CMS only exists in `npm run dev`. In production this branch is removed at build time.
-if (import.meta.env.DEV && window.location.pathname.startsWith("/admin")) {
+// /admin loads the CMS as its own file, so visitors to the site never download it.
+// Online it sits behind a sign-in (api/cms.js); locally it edits your files directly.
+if (window.location.pathname.startsWith("/admin")) {
   import("./admin/mount.jsx").then((m) => m.mount(root));
 } else {
   root.render(

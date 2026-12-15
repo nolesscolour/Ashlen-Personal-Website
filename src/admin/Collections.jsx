@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ACCEPT, measure, uploadFile } from "./api";
+import { ACCEPT, measure, resolveSrc, uploadFile } from "./api";
 import { GALLERY_COLLS, htmlToParas, parasToHTML } from "./model";
 import { MediaSlot, useMedia } from "./MediaField";
 import { InlineText } from "./Canvas";
@@ -203,7 +203,7 @@ function ExpRow({ e, ctx }) {
         <button type="button" ref={setActivatorNodeRef} className="cms-handle" title="Drag to reorder" aria-label={`Drag to reorder ${e.company}`} {...attributes} {...listeners}>
           ⋮⋮
         </button>
-        <span className="exp-photo">{e.photo ? <img src={e.photo} alt="" /> : null}</span>
+        <span className="exp-photo">{e.photo ? <img src={resolveSrc(e.photo)} alt="" /> : null}</span>
         <span className="cms-exp-id">
           <InlineText className="exp-co" value={e.company} placeholder="Company" onChange={(v) => set({ company: v })} />
           <InlineText className="exp-type" value={e.type} placeholder="What kind of place" onChange={(v) => set({ type: v })} />

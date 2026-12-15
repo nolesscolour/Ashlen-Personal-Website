@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { gitStatus, loadContent, publish, saveContent } from "./api";
+import { HOSTED, getPending, gitStatus, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
 import {
   CONTENT_NAMES,
   GALLERY_COLLS,
   convertLegacy,
+  describeChanges,
   duplicateBlock,
   insertBlock,
   isBlockBody,
@@ -82,6 +83,9 @@ export default function Admin() {
   const [mode, setModeState] = useState(() => pref("mode", "page")); // "page" | "outline"
   const [headFolded, setHeadFoldedState] = useState(() => pref("head", false));
   const [folded, setFolded] = useState(() => new Set());
+  const [authed, setAuthed] = useState(HOSTED ? null : true); // hosted: null while checking
+  const [baseSha, setBaseSha] = useState(null); // hosted: the dev commit the content was loaded from
+  const [draftAt, setDraftAt] = useState(null);
   const hist = useRef({ past: [], future: [], lastKind: null, lastAt: 0 });
   const [, bump] = useState(0);
 
@@ -98,36 +102,75 @@ export default function Admin() {
     setPref("head", v);
   };
 
-  const toast = useCallback((msg, level = "info", undo) => {
+  // action: true for an Undo button, or { label, run }
+  const toast = useCallback((msg, level = "info", action) => {
     const id = Math.random();
-    setToasts((t) => [...t, { id, msg, level, undo }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), level === "error" ? 8000 : 4500);
+    setToasts((t) => [...t, { id, msg, level, action }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), level === "error" ? 8000 : action && action !== true ? 12000 : 4500);
   }, []);
 
-  const refreshGit = useCallback(() => gitStatus().then(setGit).catch(() => setGit(null)), []);
+  const refreshGit = useCallback(() => (HOSTED ? Promise.resolve() : gitStatus().then(setGit).catch(() => setGit(null))), []);
 
   // ---------- load ----------
   const load = useCallback(
-    async (param) => {
-      const data = await loadContent();
-      const keyed = keyAll(data);
-      setDoc(keyed);
+    async (param, { ignoreDraft = false } = {}) => {
+      const { content: data, baseSha: sha } = await loadContent();
       const s = {};
       for (const n of CONTENT_NAMES) s[n] = JSON.stringify(data[n]);
       setSaved(s);
+      setBaseSha(sha);
+      let start = data;
+      // online: pick up the draft this browser kept, if any
+      const draft = HOSTED && !ignoreDraft ? readDraft() : null;
+      if (draft?.content) {
+        start = draft.content;
+        setPending(draft.pending || {});
+        setDraftAt(draft.savedAt || null);
+        // publish checks against the version the draft started from, so a newer edit on dev is never overwritten
+        if (draft.baseSha) setBaseSha(draft.baseSha);
+      } else {
+        setPending({});
+        setDraftAt(null);
+      }
+      const keyed = keyAll(start);
+      setDoc(keyed);
       setViewState(paramToView(param, keyed.projects));
       setSel(null);
       hist.current = { past: [], future: [], lastKind: null, lastAt: 0 };
       setStatus({ state: "saved" });
       refreshGit();
+      if (draft?.content)
+        toast(`Picked up your unpublished draft${draft.savedAt ? ` from ${new Date(draft.savedAt).toLocaleString()}` : ""}`, "info", {
+          label: "Discard it",
+          run: () => {
+            clearDraft();
+            load(param, { ignoreDraft: true });
+          },
+        });
     },
-    [refreshGit]
+    [refreshGit, toast]
   );
 
-  useEffect(() => {
+  const start = useCallback(() => {
     const q = new URLSearchParams(window.location.search);
-    load(q.get("v") || (q.get("p") ? `project:${q.get("p")}` : "")).catch((e) => setStatus({ state: "error", msg: e.message }));
+    return load(q.get("v") || (q.get("p") ? `project:${q.get("p")}` : "")).catch((e) => {
+      if (e.status === 401) setAuthed(false);
+      else setStatus({ state: "error", msg: e.message });
+    });
   }, [load]);
+
+  useEffect(() => {
+    if (!HOSTED) {
+      start();
+      return;
+    }
+    session()
+      .then(() => {
+        setAuthed(true);
+        start();
+      })
+      .catch(() => setAuthed(false));
+  }, [start]);
 
   const dirtyNames = useMemo(
     () => new Set(doc ? CONTENT_NAMES.filter((n) => JSON.stringify(stripKeys(doc[n])) !== saved[n]) : []),
@@ -177,6 +220,13 @@ export default function Admin() {
   const save = useCallback(async () => {
     const cur = live.current;
     if (!cur) return false;
+    if (HOSTED) {
+      // online, Save keeps a draft in this browser; Publish is what writes to GitHub
+      const at = Date.now();
+      writeDraft({ content: stripKeys(cur), pending: getPending(), baseSha, savedAt: at });
+      setDraftAt(at);
+      return true;
+    }
     const names = CONTENT_NAMES.filter((n) => JSON.stringify(stripKeys(cur[n])) !== saved[n]);
     if (!names.length) return true;
     setStatus({ state: "saving" });
@@ -196,13 +246,25 @@ export default function Admin() {
       toast(e.message, "error");
       return false;
     }
-  }, [saved, toast, refreshGit]);
+  }, [saved, toast, refreshGit, baseSha]);
+
+  // online: keep the draft saved as you go
+  useEffect(() => {
+    if (!HOSTED || !doc) return;
+    if (!dirty) {
+      clearDraft();
+      setDraftAt(null);
+      return;
+    }
+    const t = setTimeout(() => save(), 800);
+    return () => clearTimeout(t);
+  }, [doc, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // pick up edits made outside the CMS (for example by Claude) when you come back to the tab
   useEffect(() => {
     const onFocus = async () => {
       refreshGit();
-      if (dirty || !doc) return;
+      if (HOSTED || dirty || !doc) return;
       try {
         const data = await loadContent();
         if (CONTENT_NAMES.some((n) => JSON.stringify(data[n]) !== saved[n])) {
@@ -217,7 +279,7 @@ export default function Admin() {
 
   useEffect(() => {
     const warn = (e) => {
-      if (!dirty) return;
+      if (!dirty || HOSTED) return; // online the draft is already kept
       e.preventDefault();
       e.returnValue = "";
     };
@@ -441,13 +503,40 @@ export default function Admin() {
   }, [save, undo, redo, panel, navOpen, sel, view.kind, insOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- render ----------
+  if (HOSTED && authed === false)
+    return (
+      <Login
+        onDone={() => {
+          setAuthed(true);
+          start();
+        }}
+      />
+    );
+  if (HOSTED && authed === null) return <div className="cms-boot">Checking sign-in…</div>;
   if (status.state === "loading" && !doc) return <div className="cms-boot">Loading content…</div>;
   if (!doc) return <div className="cms-boot error">Couldn't load content: {status.msg}</div>;
 
   const h = hist.current;
   const errors = allIssues.filter((i) => i.level === "error");
   const warns = allIssues.filter((i) => i.level === "warn");
-  const pending = git ? git.content.length + (git.unpushed || 0) : 0;
+  const pending = HOSTED ? 0 : git ? git.content.length + (git.unpushed || 0) : 0;
+  const usedPending = () => {
+    const all = JSON.stringify(stripKeys(doc));
+    return Object.entries(getPending())
+      .filter(([path]) => all.includes(`"${path.slice("public".length)}"`))
+      .map(([path, v]) => ({ path, sha: v.sha }));
+  };
+  const hostedGit = HOSTED
+    ? {
+        branch: "dev",
+        publishBranch: "dev",
+        content: [...dirtyNames],
+        images: usedPending().length,
+        other: [],
+        unpushed: 0,
+        titles: describeChanges(Object.fromEntries(CONTENT_NAMES.map((n) => [n, JSON.parse(saved[n] || "null")])), stripKeys(doc)),
+      }
+    : null;
   const viewTitle =
     view.kind === "project" ? project?.title || "Untitled" : view.kind === "gallery" ? `Gallery · ${GALLERY_COLLS[view.coll].label}` : "About";
   const sitePath = view.kind === "project" ? `/work/${project?.slug}` : view.kind === "gallery" ? (view.coll === "craft" ? "/" : `/gallery#${view.coll === "designs" ? "design" : view.coll === "photos" ? "photo" : "experiments"}`) : "/about";
@@ -510,11 +599,37 @@ export default function Admin() {
           ) : (
             <a className="cms-btn sm ghost cms-hide-sm" href={sitePath} target="_blank" rel="noreferrer" title="Opens the saved version">Open page ↗</a>
           )}
-          <span className={`cms-status ${dirty ? "dirty" : status.state}`} role="status">
-            {status.state === "saving" ? "Saving…" : status.state === "error" ? "Save failed" : dirty ? "Unsaved" : "Saved"}
+          <span className={`cms-status ${dirty ? "dirty" : status.state}`} role="status" title={HOSTED && dirty ? "Kept in this browser until you publish" : undefined}>
+            {HOSTED
+              ? dirty
+                ? draftAt
+                  ? "Draft saved"
+                  : "Draft"
+                : "Up to date"
+              : status.state === "saving"
+              ? "Saving…"
+              : status.state === "error"
+              ? "Save failed"
+              : dirty
+              ? "Unsaved"
+              : "Saved"}
           </span>
-          {dirty ? (
+          {dirty && !HOSTED ? (
             <button type="button" className="cms-btn sm ghost" onClick={save} title="Save to your folder (⌘S)">Save</button>
+          ) : null}
+          {dirty && HOSTED ? (
+            <button
+              type="button"
+              className="cms-btn sm ghost cms-hide-sm"
+              title="Throw away the draft and go back to what's on dev"
+              onClick={() => {
+                if (!window.confirm("Throw away your unpublished changes?")) return;
+                clearDraft();
+                load(viewToParam(view, doc.projects), { ignoreDraft: true });
+              }}
+            >
+              Discard
+            </button>
           ) : null}
           <button
             type="button"
@@ -554,6 +669,14 @@ export default function Admin() {
           setView({ kind: "project", key: p._k });
         }}
         issueCount={errorCount}
+        onSignOut={
+          HOSTED
+            ? async () => {
+                await logout().catch(() => {});
+                setAuthed(false);
+              }
+            : null
+        }
       />
 
       <MediaProvider dir={dir}>
@@ -672,11 +795,35 @@ export default function Admin() {
 
       {panel === "publish" ? (
         <PublishDialog
-          git={git}
-          dirty={dirty}
+          git={HOSTED ? hostedGit : git}
+          dirty={HOSTED ? false : dirty}
           errors={errors.length}
           onClose={() => setPanel(null)}
           onPublish={async (message) => {
+            if (HOSTED) {
+              try {
+                const cur = stripKeys(live.current);
+                const files = Object.fromEntries([...dirtyNames].map((n) => [n, cur[n]]));
+                const t = hostedGit.titles;
+                const msg = message || `Content: ${t.slice(0, 3).join(", ") || "update"}${t.length > 3 ? ` +${t.length - 3} more` : ""}`;
+                const r = await publishHosted({ files, blobs: usedPending(), message: msg, baseSha });
+                if (r.ok && !r.nothing) {
+                  const s = {};
+                  for (const n of CONTENT_NAMES) s[n] = JSON.stringify(cur[n]);
+                  setSaved(s);
+                  setBaseSha(r.baseSha);
+                  setPending({});
+                  clearDraft();
+                  setDraftAt(null);
+                }
+                return r;
+              } catch (e) {
+                if (e.status === 401) setAuthed(false);
+                if (e.status === 409 && /changed on GitHub/.test(e.message))
+                  return { error: `${e.message.split(". Your draft")[0]}. To carry on: Discard (top bar) loads the newer version; then redo your change.` };
+                return { error: e.message };
+              }
+            }
             if (dirty && !(await save())) return { error: "Save failed, so nothing was published." };
             try {
               const r = await publish(message);
@@ -709,16 +856,16 @@ export default function Admin() {
         {toasts.map((t) => (
           <div key={t.id} className={`cms-toast ${t.level}`}>
             <span>{t.msg}</span>
-            {t.undo ? (
+            {t.action ? (
               <button
                 type="button"
                 className="cms-btn sm ghost"
                 onClick={() => {
-                  undo();
+                  t.action === true ? undo() : t.action.run();
                   setToasts((x) => x.filter((y) => y.id !== t.id));
                 }}
               >
-                Undo
+                {t.action === true ? "Undo" : t.action.label}
               </button>
             ) : null}
           </div>
@@ -801,6 +948,7 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
             </label>
 
             <p className="cms-help">
+              {HOSTED ? "Commits your changes and new images to dev on GitHub in one go. " : ""}
               Sends only the content files in <span className="cms-mono">src/content</span> and images under <span className="cms-mono">public/</span>.
               {git.other.length
                 ? ` ${git.other.length} other changed file${git.other.length > 1 ? "s" : ""} in your folder stay${git.other.length > 1 ? "" : "s"} out.`
@@ -828,6 +976,70 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+// ---------- online drafts, kept in this browser ----------
+const DRAFT_KEY = "cms.draft.v1";
+function readDraft() {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+function writeDraft(d) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+  } catch {}
+}
+function clearDraft() {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {}
+}
+
+// ---------- sign-in (online only) ----------
+function Login({ onDone }) {
+  const [p1, setP1] = useState("");
+  const [p2, setP2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div className="cms-login">
+      <form
+        className="cms-login-box"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          setErr("");
+          try {
+            const { login } = await import("./api");
+            await login(p1, p2);
+            onDone();
+          } catch (x) {
+            setErr(x.message || "Couldn't sign in");
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="cms-login-k">CMS</div>
+        <h1>Sign in</h1>
+        <p className="cms-help">Both passwords are needed.</p>
+        <label className="cms-field">
+          <span className="cms-field-label">First password</span>
+          <input type="password" autoComplete="current-password" autoFocus value={p1} onChange={(e) => setP1(e.target.value)} />
+        </label>
+        <label className="cms-field">
+          <span className="cms-field-label">Second password</span>
+          <input type="password" autoComplete="off" value={p2} onChange={(e) => setP2(e.target.value)} />
+        </label>
+        {err ? <p className="cms-callout error">{err}</p> : null}
+        <button type="submit" className="cms-btn primary" disabled={busy || !p1 || !p2}>
+          {busy ? "Checking…" : "Sign in"}
+        </button>
+      </form>
     </div>
   );
 }

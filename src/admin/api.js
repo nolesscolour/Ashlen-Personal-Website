@@ -1,13 +1,60 @@
-// Talks to the dev-only file API in cms/vite-plugin-cms.js
+// The CMS runs in two places with the same editor:
+//   local  (npm run dev / npm run cms): saves straight to files via cms/vite-plugin-cms.js, Publish pushes with your Mac's git
+//   hosted (ashlendesign.vercel.app/admin): talks to api/cms.js, which reads and commits to GitHub's dev branch.
+//     Save keeps a draft in this browser; uploads wait as "pending" until Publish puts everything in one commit.
+
+export const HOSTED = !import.meta.env.DEV || import.meta.env.VITE_CMS_MODE === "hosted";
 
 const json = async (res) => {
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
   return data;
 };
+const H = "/api/cms";
+const post = (op, body, extra = "") =>
+  fetch(`${H}?op=${op}${extra}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CMS": "1" },
+    body: JSON.stringify(body || {}),
+  }).then(json);
+const get = (op, extra = "") => fetch(`${H}?op=${op}${extra}`, { cache: "no-store", credentials: "same-origin" }).then(json);
 
-// { projects, gallery, experiments, about }
-export const loadContent = () => fetch("/__cms/content", { cache: "no-store" }).then(json);
+// ---------- sign-in (hosted only) ----------
+export const session = () => (HOSTED ? get("session") : Promise.resolve({ ok: true }));
+export const login = (p1, p2) => post("login", { p1, p2 });
+export const logout = () => post("logout");
+
+// ---------- images uploaded online but not published yet ----------
+// path -> { sha, bytes, src }
+let pending = {};
+const listeners = new Set();
+export const getPending = () => pending;
+export const setPending = (next) => {
+  pending = next || {};
+  listeners.forEach((f) => f());
+};
+export const onPending = (f) => {
+  listeners.add(f);
+  return () => listeners.delete(f);
+};
+
+// What an <img> should load for a src like "/gallery/photos/x.webp".
+// Online, a new image may only exist on dev (or not be committed yet), so it's fetched through the API.
+export const resolveSrc = (src) => {
+  if (!src || !HOSTED || !src.startsWith("/")) return src;
+  const p = pending[`public${src}`];
+  if (p) return `${H}?op=blob&sha=${p.sha}`;
+  return /^\/(work|gallery|about)\//.test(src) ? `${H}?op=file&path=${encodeURIComponent(`public${src}`)}` : src;
+};
+
+// ---------- content ----------
+// local: { projects, gallery, experiments, about }   hosted: same, plus baseSha (the dev commit it came from)
+export const loadContent = async () => {
+  if (!HOSTED) return { content: await fetch("/__cms/content", { cache: "no-store" }).then(json), baseSha: null };
+  const r = await get("content");
+  return { content: r.content, baseSha: r.baseSha };
+};
 
 export const saveContent = (name, data) =>
   fetch(`/__cms/content/${name}`, {
@@ -17,19 +64,41 @@ export const saveContent = (name, data) =>
   }).then(json);
 
 // dir is a folder under public/, e.g. "work/conde-nast-block-system" or "gallery/photos"
-export const listMedia = (dir) => fetch(`/__cms/media?dir=${encodeURIComponent(dir)}`, { cache: "no-store" }).then(json);
+export const listMedia = async (dir) => {
+  if (!HOSTED) return fetch(`/__cms/media?dir=${encodeURIComponent(dir)}`, { cache: "no-store" }).then(json);
+  const onDev = await get("media", `&dir=${encodeURIComponent(dir)}`);
+  const mine = Object.entries(pending)
+    .filter(([p]) => p.startsWith(`public/${dir}/`))
+    .map(([p, v]) => ({ name: p.split("/").pop(), src: p.slice("public".length), bytes: v.bytes, pending: true }));
+  return [...mine, ...onDev.filter((f) => !mine.some((m) => m.src === f.src))];
+};
 
 export const ALLOWED_EXT = [".png", ".webp"];
 export const ACCEPT = ".png,.webp,image/png,image/webp";
+const ONLINE_MAX = 4 * 1024 * 1024;
 
-export const uploadFile = (dir, file) => {
+export const uploadFile = async (dir, file) => {
   const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
-  if (!ALLOWED_EXT.includes(ext)) return Promise.reject(new Error("Only PNG and WebP files are supported"));
-  return fetch(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, {
+  if (!ALLOWED_EXT.includes(ext)) throw new Error("Only PNG and WebP files are supported");
+  if (!HOSTED)
+    return fetch(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, { method: "POST", body: file }).then(json);
+  if (file.size > ONLINE_MAX) throw new Error(`${file.name} is over 4 MB. Export it as WebP, or upload it from the local CMS.`);
+  const taken = Object.keys(pending)
+    .filter((p) => p.startsWith(`public/${dir}/`))
+    .map((p) => p.split("/").pop())
+    .join(",");
+  const r = await fetch(`${H}?op=upload&dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}&taken=${encodeURIComponent(taken)}`, {
     method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/octet-stream", "X-CMS": "1" },
     body: file,
   }).then(json);
+  setPending({ ...pending, [r.path]: { sha: r.sha, bytes: r.bytes } });
+  return r;
 };
+
+// hosted publish: one commit on dev with the changed content files and the images they use
+export const publishHosted = (body) => post("publish", body);
 
 export const fmtBytes = (n) =>
   n == null ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
@@ -37,6 +106,7 @@ export const fmtBytes = (n) =>
 // amber over 500 KB, red over 1 MB
 export const weight = (n) => (n == null ? "" : n > 1048576 ? "heavy" : n > 512000 ? "warm" : "ok");
 
+// local only: git status and publish run on your Mac
 export const gitStatus = () => fetch("/__cms/git", { cache: "no-store" }).then(json);
 
 export const publish = (message) =>
@@ -53,5 +123,5 @@ export const measure = (src) =>
     const img = new Image();
     img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
     img.onerror = () => resolve(null);
-    img.src = src;
+    img.src = resolveSrc(src);
   });

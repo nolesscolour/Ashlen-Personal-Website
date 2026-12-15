@@ -343,3 +343,22 @@ export const lintOthers = (doc) => {
     if (emIn(e)) out.push({ level: "error", msg: `Em dash in experience: ${e.company}`, key: e._k, view: { kind: "about" } });
   return out;
 };
+
+// Plain-words list of what changed between two content snapshots (for the Publish dialog and commit message)
+export const describeChanges = (before, after) => {
+  const out = [];
+  const b = before || {};
+  const a = after || {};
+  if (JSON.stringify(b.projects) !== JSON.stringify(a.projects)) {
+    const old = new Map((b.projects || []).map((p) => [p.slug, JSON.stringify(p)]));
+    const titles = (a.projects || []).filter((p) => old.get(p.slug) !== JSON.stringify(p)).map((p) => p.title);
+    const removed = (b.projects || []).filter((p) => !(a.projects || []).some((x) => x.slug === p.slug)).map((p) => `removed ${p.title}`);
+    out.push(...titles, ...removed);
+    if (!titles.length && !removed.length) out.push("project order");
+  }
+  for (const [k, label] of [["designs", "Gallery: Design"], ["photos", "Gallery: Photo"], ["craft", "Home strip"]])
+    if (JSON.stringify(b.gallery?.[k]) !== JSON.stringify(a.gallery?.[k])) out.push(label);
+  if (JSON.stringify(b.experiments) !== JSON.stringify(a.experiments)) out.push("AI Experiments");
+  if (JSON.stringify(b.about) !== JSON.stringify(a.about)) out.push("About page");
+  return out;
+};

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ACCEPT, fmtBytes, listMedia, uploadFile, weight } from "./api";
+import { ACCEPT, HOSTED, fmtBytes, listMedia, resolveSrc, uploadFile, weight } from "./api";
 export { ACCEPT };
 
 // Files already uploaded for the current project, shared by every image slot.
@@ -48,7 +48,7 @@ export function useFileInfo(src) {
   const known = files.find((f) => f.src === src);
   useEffect(() => {
     setRemote(null);
-    if (!src || known) return;
+    if (!src || known || HOSTED) return; // online, sizes come from the uploads list
     let live = true;
     fetch(src, { method: "HEAD" })
       .then((r) => {
@@ -91,7 +91,7 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, i
       }}
     >
       {src && !missing ? (
-        <img src={src} alt={value?.alt || ""} className={imgClass} onError={() => setMissing(true)} />
+        <img src={resolveSrc(src)} alt={value?.alt || ""} className={imgClass} onError={() => setMissing(true)} />
       ) : (
         <div className={phClass} style={ratio ? { aspectRatio: ratio } : undefined}>
           {busy ? "Uploading…" : missing ? `File not found: ${src}` : value?.alt || placeholder || "image"}
@@ -135,7 +135,7 @@ export function MediaControls({ label, value, onChange, toast, noAlt }) {
     if (!src) return;
     const img = new Image();
     img.onload = () => setDims([img.naturalWidth, img.naturalHeight]);
-    img.src = src;
+    img.src = resolveSrc(src);
   }, [src]);
 
   return (
@@ -165,7 +165,7 @@ export function MediaControls({ label, value, onChange, toast, noAlt }) {
         <select className="cms-select sm full" value="" onChange={(e) => e.target.value && onChange({ src: e.target.value }, "op")} aria-label="Use an uploaded file">
           <option value="">Use an uploaded file…</option>
           {files.map((f) => (
-            <option key={f.src} value={f.src}>{f.name} ({fmtBytes(f.bytes)})</option>
+            <option key={f.src} value={f.src}>{f.name} ({fmtBytes(f.bytes)}){f.pending ? " · not published yet" : ""}</option>
           ))}
         </select>
       ) : null}

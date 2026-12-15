@@ -29,8 +29,21 @@ Run `npm run dev`, then open http://localhost:5173/admin
   and never overwrite an existing file. Size shows amber over 500 KB, red over 1 MB.
 - The issues button flags em dashes, missing alt text and duplicate anchors.
 - Project order in the left column is the order on Home (first 4) and Work.
-- The CMS only exists in dev. It is not in the production build, and /admin on the live site is a 404.
-- Code: `src/admin/` (editor UI) and `cms/vite-plugin-cms.js` (the local save and upload API).
+- Code: `src/admin/` (editor UI), `cms/vite-plugin-cms.js` (local save, upload, publish) and `api/cms.js` (online).
+
+### Online CMS (ashlendesign.vercel.app/admin)
+Same editor, behind two passwords. Save keeps a draft in that browser; Publish makes one commit on `dev`
+with the changed content and new images (max 4 MB each). Visitors never download the editor.
+
+One-time setup:
+1. GitHub > Settings > Developer settings > Fine-grained tokens > Generate new token.
+   Repository access: only `Ashlen-Personal-Website`. Permissions: Contents, Read and write. Copy the token.
+2. Vercel > this project > Settings > Environment Variables, for Production and Preview:
+   `GITHUB_TOKEN` (the token), `CMS_PASSWORD_1`, `CMS_PASSWORD_2`, `CMS_SECRET` (any long random string).
+3. Redeploy. /admin needs the CMS code on `main` to exist on the live domain.
+
+Optional: `GITHUB_REPO` (default nolesscolour/Ashlen-Personal-Website), `CMS_BRANCH` (default dev).
+When the token expires, make a new one and replace `GITHUB_TOKEN`.
 
 ## Where to put your content (no component edits needed)
 - Projects:  edit through the CMS above (stored in src/content/projects.json)

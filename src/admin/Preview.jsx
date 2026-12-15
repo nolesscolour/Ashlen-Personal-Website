@@ -1,6 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { ProjectView } from "../pages/Project";
+import { HOSTED, resolveSrc } from "./api";
+
+// online, new images live on dev or are still pending, so point the preview at the API copies
+const withResolvedSrc = (v) =>
+  !HOSTED ? v : Array.isArray(v) ? v.map(withResolvedSrc) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "src" && typeof x === "string" ? resolveSrc(x) : withResolvedSrc(x)])) : v;
 
 // Runs inside the preview iframe at /admin/preview.
 // Renders the draft with the site's own case study component and CSS, so what you see is what ships.
@@ -63,7 +68,7 @@ export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose }
     if (!ready || !proj) return;
     const id = requestAnimationFrame(() =>
       frame.current?.contentWindow?.postMessage(
-        { type: "cms:draft", proj, prevP: prevP && { slug: prevP.slug, title: prevP.title }, nextP: nextP && { slug: nextP.slug, title: nextP.title } },
+        { type: "cms:draft", proj: withResolvedSrc(proj), prevP: prevP && { slug: prevP.slug, title: prevP.title }, nextP: nextP && { slug: nextP.slug, title: nextP.title } },
         window.location.origin
       )
     );
@@ -89,8 +94,8 @@ export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose }
           ))}
         </div>
         {proj ? (
-          <a className="cms-link" href={`/work/${proj.slug}`} target="_blank" rel="noreferrer" title="Opens the saved version">
-            Open saved page ↗
+          <a className="cms-link" href={`/work/${proj.slug}`} target="_blank" rel="noreferrer" title={HOSTED ? "Opens the live site" : "Opens the saved version"}>
+            {HOSTED ? "Open live page ↗" : "Open saved page ↗"}
           </a>
         ) : null}
         {onClose ? (
