@@ -19,8 +19,21 @@ NOTE: for client-side routing to work on refresh, add a rewrite so all paths
 serve index.html. On Vercel create `vercel.json`:
 { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
 
+## CMS (case studies)
+Run `npm run dev`, then open http://localhost:5173/admin
+
+- Edits `src/content/projects.json`. Save with the button or Cmd+S, then commit as usual.
+- Drag blocks by the dotted handle, or use the arrows. "Move…" puts a block into or out of a section.
+- Text blocks have a toolbar: bold, italic, link, bullet and numbered lists.
+- Images: PNG or WebP only. Uploads go to `public/work/<slug>/`, with lowercase-hyphen names,
+  and never overwrite an existing file. Size shows amber over 500 KB, red over 1 MB.
+- The issues button flags em dashes, missing alt text and duplicate anchors.
+- Project order in the left column is the order on Home (first 4) and Work.
+- The CMS only exists in dev. It is not in the production build, and /admin on the live site is a 404.
+- Code: `src/admin/` (editor UI) and `cms/vite-plugin-cms.js` (the local save and upload API).
+
 ## Where to put your content (no component edits needed)
-- Projects:  src/data/projects.js   (each entry = one case study + its URL)
+- Projects:  edit through the CMS above (stored in src/content/projects.json)
 - Gallery:   src/data/gallery.js     (designs[], photos[], craft[] — point src at /gallery/*.webp)
 - Writing:   src/data/posts.js        (each entry = one post)
 

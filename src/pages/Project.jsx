@@ -24,19 +24,24 @@ function Block({ b, nested }) {
   if (b.type === "text") {
     const H = nested ? "h3" : "h2";
     return (
-      <section id={b.id || undefined} className="proj-text">
+      <section id={b.id || undefined} className="proj-text" data-cms={b._k}>
         {b.label ? <div className="proj-eyebrow">{b.label}</div> : null}
         {b.heading ? <H className={nested ? "proj-h3" : "proj-h2"}>{b.heading}</H> : null}
-        {list(b.paras).map((p, j) => (
-          <p key={j} className="proj-p">{p}</p>
-        ))}
+        {typeof b.html === "string" ? (
+          // html comes from our own CMS editor (bold, italic, links, lists only)
+          <div className="proj-rich" dangerouslySetInnerHTML={{ __html: b.html }} />
+        ) : (
+          list(b.paras).map((p, j) => (
+            <p key={j} className="proj-p">{p}</p>
+          ))
+        )}
       </section>
     );
   }
 
   if (b.type === "image") {
     return (
-      <figure className="proj-figure">
+      <figure className="proj-figure" data-cms={b._k}>
         <Img img={b} />
         {b.caption ? <figcaption className="proj-caption">{b.caption}</figcaption> : null}
       </figure>
@@ -45,7 +50,7 @@ function Block({ b, nested }) {
 
   if (b.type === "pair") {
     return (
-      <div className="proj-pair">
+      <div className="proj-pair" data-cms={b._k}>
         <Img img={b.left} />
         <Img img={b.right} />
       </div>
@@ -54,7 +59,7 @@ function Block({ b, nested }) {
 
   if (b.type === "subcase") {
     return (
-      <section id={b.id || undefined} className="proj-subcase">
+      <section id={b.id || undefined} className="proj-subcase" data-cms={b._k}>
         <h2 className="proj-h2">{b.title}</h2>
         {b.subtitle ? <div className="proj-subtitle">{b.subtitle}</div> : null}
         {b.meta ? <div className="proj-submeta">{b.meta}</div> : null}
@@ -79,6 +84,12 @@ export default function Project() {
   const prevP = idx > 0 ? projects[idx - 1] : null;
   const nextP = idx < projects.length - 1 ? projects[idx + 1] : null;
 
+  return <ProjectView proj={proj} prevP={prevP} nextP={nextP} />;
+}
+
+// Renders one case study. Also used by the CMS preview, so drafts look exactly like the live page.
+export function ProjectView({ proj, prevP = null, nextP = null }) {
+  if (!proj) return null;
   const body = list(proj.body);
   const images = list(proj.images);
   const isBlocks = body.some((b) => b && typeof b === "object");

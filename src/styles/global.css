@@ -1307,7 +1307,10 @@ body {
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
-.proj-p {
+.proj-p,
+.proj-rich > p,
+.proj-rich > ul,
+.proj-rich > ol {
   max-width: 34em; /* about 68 characters a line */
   margin-bottom: 1.2em;
   font-size: 20px;
@@ -1376,9 +1379,30 @@ body {
   border-top: 1px solid var(--hair);
   font-size: 16px;
 }
+/* rich text from the CMS editor */
+.proj-rich > ul,
+.proj-rich > ol {
+  padding-left: 1.2em;
+}
+.proj-rich li + li {
+  margin-top: 0.4em;
+}
+.proj-rich li > p {
+  margin: 0;
+}
+.proj-rich a {
+  color: var(--green);
+  border-bottom: 1px solid currentColor;
+}
+.proj-rich strong {
+  font-weight: 600;
+}
 @media (max-width: 760px) {
   .proj-pair { grid-template-columns: 1fr; }
-  .proj-p { font-size: 18px; }
+  .proj-p,
+  .proj-rich > p,
+  .proj-rich > ul,
+  .proj-rich > ol { font-size: 18px; }
 }
 
 /* ---------- project meta columns ---------- */

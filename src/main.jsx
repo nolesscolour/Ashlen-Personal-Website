@@ -5,10 +5,17 @@ import App from "./App";
 import "./styles/tokens.css";
 import "./styles/global.css";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById("root"));
+
+// The CMS only exists in `npm run dev`. In production this branch is removed at build time.
+if (import.meta.env.DEV && window.location.pathname.startsWith("/admin")) {
+  import("./admin/mount.jsx").then((m) => m.mount(root));
+} else {
+  root.render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>
+  );
+}
