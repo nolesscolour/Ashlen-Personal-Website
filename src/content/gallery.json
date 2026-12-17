@@ -40,36 +40,6 @@
       "w": 1400,
       "h": 1050,
       "caption": "Viewport UI"
-    },
-    {
-      "src": "",
-      "w": 1000,
-      "h": 1400,
-      "caption": "Flyer"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 1500,
-      "caption": "Tini Table"
-    },
-    {
-      "src": "",
-      "w": 1400,
-      "h": 1000,
-      "caption": "Visual study"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 1600,
-      "caption": "Brand exploration"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": ""
     }
   ],
   "photos": [
@@ -98,34 +68,64 @@
       }
     },
     {
-      "src": "",
-      "w": 1067,
-      "h": 1600,
-      "caption": ""
+      "src": "/gallery/photos/dsc-2103.webp",
+      "w": 2400,
+      "h": 1602,
+      "caption": "",
+      "thumb": {
+        "shape": "3:2"
+      }
     },
     {
-      "src": "",
-      "w": 1600,
-      "h": 1067,
-      "caption": ""
+      "src": "/gallery/photos/dsc-1236.webp",
+      "w": 2057,
+      "h": 2400,
+      "caption": "",
+      "thumb": {
+        "shape": "4:5",
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     {
-      "src": "",
-      "w": 1200,
-      "h": 1200,
-      "caption": ""
+      "src": "/gallery/photos/dsc-5121.webp",
+      "w": 1602,
+      "h": 2400,
+      "caption": "",
+      "thumb": {
+        "shape": "2:3"
+      }
     },
     {
-      "src": "",
-      "w": 1600,
-      "h": 900,
-      "caption": ""
+      "src": "/gallery/photos/dsc-2619.webp",
+      "w": 2057,
+      "h": 2400,
+      "caption": "",
+      "thumb": {
+        "shape": "4:5",
+        "x": 0.5,
+        "y": 0.5
+      }
     },
     {
-      "src": "",
-      "w": 1067,
-      "h": 1600,
-      "caption": ""
+      "src": "/gallery/photos/dsc-6353.webp",
+      "w": 1602,
+      "h": 2400,
+      "caption": "",
+      "thumb": {
+        "shape": "2:3"
+      }
+    },
+    {
+      "src": "/gallery/photos/dsc-9769.webp",
+      "w": 2057,
+      "h": 2400,
+      "caption": "",
+      "thumb": {
+        "shape": "4:5",
+        "x": 0.5,
+        "y": 0.5
+      }
     }
   ],
   "craft": [
