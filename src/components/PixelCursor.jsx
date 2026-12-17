@@ -41,7 +41,7 @@ export default function PixelCursor() {
       pos.current.x = e.clientX;
       pos.current.y = e.clientY;
       const t = e.target && e.target.closest ? e.target : null;
-      onTarget.current = !!(t && t.closest("a, button, [role=button], .tile, .mitem"));
+      onTarget.current = !!(t && t.closest("a, button, [role=button], .tile"));
       // over a text field the native text cursor shows instead of the square
       inField.current = !!(t && t.closest("input, textarea, select"));
       moved.current = true;

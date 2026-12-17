@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Lightbox from "../components/Lightbox";
+import SmartGallery from "../components/SmartGallery";
 import { designs, photos } from "../data/gallery";
 import { experiments } from "../data/experiments";
 
@@ -8,31 +9,6 @@ const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
 
 // every experiment shows; tiles only become links once liveUrl is a real https:// address
 const shownExperiments = experiments;
-
-// 3 columns on desktop, 2 under 900px, 1 under 560px (same breakpoints as before)
-function useColumnCount() {
-  const pick = () => (typeof window === "undefined" ? 3 : window.innerWidth <= 560 ? 1 : window.innerWidth <= 900 ? 2 : 3);
-  const [n, setN] = useState(pick);
-  useEffect(() => {
-    const on = () => setN(pick());
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  return n;
-}
-
-// Reads left to right like the CMS: each image goes into whichever column is shortest so far.
-function toColumns(items, n) {
-  const cols = Array.from({ length: n }, () => []);
-  const heights = new Array(n).fill(0);
-  items.forEach((it, i) => {
-    const ratio = it.w > 0 && it.h > 0 ? it.h / it.w : 1;
-    const c = heights.indexOf(Math.min(...heights));
-    cols[c].push(i);
-    heights[c] += ratio + 0.1; // + caption and gap
-  });
-  return cols;
-}
 
 const TABS = [
   { id: "design", label: "Design" },
@@ -45,9 +21,9 @@ export default function Gallery() {
   const navigate = useNavigate();
   const fromHash = (hash || "").replace("#", "");
   const tab = TABS.some((t) => t.id === fromHash) ? fromHash : "design";
-  const items = tab === "photo" ? photos : designs;
+  // empty slots (no file yet) live only in the CMS; the site shows real images
+  const items = (tab === "photo" ? photos : designs).filter((it) => it && it.src);
 
-  const colCount = useColumnCount();
   const [lb, setLb] = useState(null);
   const close = () => setLb(null);
   const prev = () => setLb((i) => (i - 1 + items.length) % items.length);
@@ -136,33 +112,11 @@ export default function Gallery() {
             })}
           </div>
         ) : (
-          <div className="masonry">
-            {toColumns(items, colCount).map((col, c) => (
-              <div className="mcol" key={c}>
-                {col.map((i) => {
-                  const it = items[i];
-                  return (
-                    <button
-                      type="button"
-                      className="mitem"
-                      key={`${tab}-${i}`}
-                      onClick={() => setLb(i)}
-                      aria-label={`Open ${it.caption || `${tab} image ${i + 1}`}`}
-                    >
-                      {it.src ? (
-                        <img src={it.src} alt={it.caption || ""} width={it.w} height={it.h} loading="lazy" />
-                      ) : (
-                        <span className="mph" style={{ aspectRatio: `${it.w || 1} / ${it.h || 1}` }}>
-                          {it.caption || `${tab} ${i + 1}`}
-                        </span>
-                      )}
-                      {it.caption && <span className="cap">{it.caption}</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <SmartGallery
+            items={items}
+            onOpen={setLb}
+            labelFor={(it, i) => `Open ${it.caption || `${tab} image ${i + 1}`}`}
+          />
         )}
       </div>
 
