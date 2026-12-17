@@ -18,12 +18,19 @@
 //   GET  blob&sha=..                 an uploaded-but-unpublished image, for previews
 //   GET  file&path=public/..         an image as it is on dev (may not be live yet)
 //   POST publish {files, blobs, message, baseSha}   one commit on dev
+//   GET  compare                     what staging (dev) has that live (main) doesn't
+//   POST golive {devSha}             moves main up to that dev commit (the live site rebuilds)
 
 import crypto from "node:crypto";
 
 const API = process.env.GITHUB_API || "https://api.github.com";
 const REPO = process.env.GITHUB_REPO || "nolesscolour/Ashlen-Personal-Website";
 const BRANCH = process.env.CMS_BRANCH || "dev";
+const LIVE = process.env.CMS_LIVE_BRANCH || "main";
+const STAGING_URL = process.env.CMS_STAGING_URL || "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
+const LIVE_URL = process.env.CMS_LIVE_URL || "https://ashlendesign.vercel.app";
+// content the CMS manages; anything else in a diff is code or design
+const isContentPath = (f) => /^src\/content\//.test(f) || /^public\/(work|gallery|about)\//.test(f);
 const COOKIE = "cms_session";
 const WEEK = 7 * 24 * 3600;
 
@@ -285,6 +292,50 @@ export default async function handler(req, res) {
         throw e;
       }
       return send(res, 200, { ok: true, sha: newCommit.sha.slice(0, 7), baseSha: newCommit.sha });
+    }
+
+    if (op === "compare" && req.method === "GET") {
+      const cmp = await ghJSON(`/compare/${LIVE}...${BRANCH}`);
+      const files = (cmp.files || []).map((f) => ({ path: f.filename, status: f.status, content: isContentPath(f.filename) }));
+      return send(res, 200, {
+        ahead: cmp.ahead_by,
+        behind: cmp.behind_by,
+        devSha: (cmp.commits || []).length ? cmp.commits[cmp.commits.length - 1].sha : await headSha(),
+        commits: (cmp.commits || []).map((c) => ({ sha: c.sha.slice(0, 7), message: String(c.commit.message).split("\n")[0], date: c.commit.author?.date })).reverse(),
+        files,
+        stagingUrl: STAGING_URL,
+        liveUrl: LIVE_URL,
+        live: LIVE,
+        staging: BRANCH,
+      });
+    }
+
+    if (op === "golive" && req.method === "POST") {
+      const { devSha = "" } = await readJSON(req);
+      if (!/^[0-9a-f]{40}$/.test(devSha)) return send(res, 400, { error: "Missing staging version" });
+      const head = await headSha();
+      if (head !== devSha) return send(res, 409, { error: "Staging changed while you were looking. Close this and open Go live again to review the latest." });
+      const cmp = await ghJSON(`/compare/${LIVE}...${devSha}`);
+      if (!cmp.ahead_by) return send(res, 200, { ok: true, nothing: true });
+      if (cmp.behind_by === 0) {
+        // live is simply behind staging: move it forward, no merge commit
+        try {
+          await ghJSON(`/git/refs/heads/${LIVE}`, { method: "PATCH", body: JSON.stringify({ sha: devSha, force: false }) });
+        } catch (e) {
+          if (e.gh === 422) return send(res, 409, { error: `${LIVE} changed at the same moment. Open Go live again.` });
+          throw e;
+        }
+      } else {
+        // live has something staging doesn't (a fix made straight on main): merge staging into it
+        try {
+          await ghJSON(`/merges`, { method: "POST", body: JSON.stringify({ base: LIVE, head: devSha, commit_message: `Go live: ${BRANCH} into ${LIVE} (from the CMS)` }) });
+        } catch (e) {
+          if (e.gh === 409)
+            return send(res, 409, { error: `${LIVE} and ${BRANCH} both changed the same lines, so they can't be combined automatically. This one needs merging by hand.` });
+          throw e;
+        }
+      }
+      return send(res, 200, { ok: true, liveUrl: LIVE_URL, sha: devSha.slice(0, 7) });
     }
 
     return send(res, 404, { error: "Unknown op" });

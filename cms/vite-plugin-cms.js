@@ -7,6 +7,8 @@
 //   POST /__cms/upload?dir=d&name=y    <- raw PNG or WebP bytes, saved to public/<d>/y
 //   GET  /__cms/git                    -> branch, what content changed, whether dev is behind GitHub
 //   POST /__cms/publish                <- commits ONLY src/content + images, pushes to origin dev
+//   GET  /__cms/compare                -> what GitHub's dev has that GitHub's main doesn't
+//   POST /__cms/golive {devSha}        <- pushes that dev commit to main (fast-forward only)
 //
 // Allowed image folders: public/work/<slug>, public/gallery/{designs,photos,craft,experiments}, public/about
 
@@ -15,6 +17,10 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 
 const PUBLISH_BRANCH = "dev";
+const LIVE_BRANCH = "main";
+const STAGING_URL = "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
+const LIVE_URL = "https://ashlendesign.vercel.app";
+const isContentPath = (f) => /^src\/content\//.test(f) || /^public\/(work|gallery|about)\//.test(f);
 const FILES = {
   projects: "src/content/projects.json",
   gallery: "src/content/gallery.json",
@@ -294,6 +300,64 @@ export default function cmsPlugin() {
               });
             const sha = (await git(root, ["rev-parse", "--short", "HEAD"])).out;
             return send(res, 200, { ok: true, committed, pushed: Number(ahead.out), sha });
+          }
+
+          if (route === "/compare" && req.method === "GET") {
+            const f = await git(root, ["fetch", "origin", PUBLISH_BRANCH, LIVE_BRANCH]);
+            if (!f.ok) return send(res, 502, { error: `Couldn't reach GitHub: ${f.err.split("\n").pop() || "fetch failed"}` });
+            const range = `origin/${LIVE_BRANCH}..origin/${PUBLISH_BRANCH}`;
+            const log = await git(root, ["log", "--format=%h%x09%aI%x09%s", range]);
+            const behind = await git(root, ["rev-list", "--count", `origin/${PUBLISH_BRANCH}..origin/${LIVE_BRANCH}`]);
+            const names = await git(root, ["diff", "--name-status", `origin/${LIVE_BRANCH}...origin/${PUBLISH_BRANCH}`]);
+            const devSha = (await git(root, ["rev-parse", `origin/${PUBLISH_BRANCH}`])).out;
+            const commits = log.out
+              ? log.out.split("\n").map((l) => {
+                  const [sha, date, ...msg] = l.split("\t");
+                  return { sha, date, message: msg.join("\t") };
+                })
+              : [];
+            const files = names.out
+              ? names.out.split("\n").map((l) => {
+                  const [st, ...rest] = l.split("\t");
+                  const p = rest[rest.length - 1];
+                  return { path: p, status: st.startsWith("A") ? "added" : st.startsWith("D") ? "removed" : "modified", content: isContentPath(p) };
+                })
+              : [];
+            return send(res, 200, {
+              ahead: commits.length,
+              behind: Number(behind.out) || 0,
+              devSha,
+              commits,
+              files,
+              stagingUrl: STAGING_URL,
+              liveUrl: LIVE_URL,
+              live: LIVE_BRANCH,
+              staging: PUBLISH_BRANCH,
+            });
+          }
+
+          if (route === "/golive" && req.method === "POST") {
+            const body = await readBody(req, 64 * 1024);
+            let devSha = "";
+            try {
+              devSha = String(JSON.parse(body.toString("utf8") || "{}").devSha || "");
+            } catch {}
+            if (!/^[0-9a-f]{40}$/.test(devSha)) return send(res, 400, { error: "Missing staging version" });
+            const f = await git(root, ["fetch", "origin", PUBLISH_BRANCH, LIVE_BRANCH]);
+            if (!f.ok) return send(res, 502, { error: "Couldn't reach GitHub" });
+            const now = (await git(root, ["rev-parse", `origin/${PUBLISH_BRANCH}`])).out;
+            if (now !== devSha) return send(res, 409, { error: "Staging changed while you were looking. Close this and open Go live again." });
+            const behind = await git(root, ["rev-list", "--count", `origin/${PUBLISH_BRANCH}..origin/${LIVE_BRANCH}`]);
+            if (Number(behind.out) > 0)
+              return send(res, 409, { error: `${LIVE_BRANCH} has changes that staging doesn't. Use Go live from the online CMS, or merge by hand.` });
+            const push = await git(root, ["push", "origin", `${devSha}:refs/heads/${LIVE_BRANCH}`], 120000);
+            if (!push.ok)
+              return send(res, 502, {
+                error: /could not read|authentication|terminal prompts disabled/i.test(push.err)
+                  ? "GitHub asked for a sign-in. Push once from VS Code so your Mac remembers it, then try again."
+                  : `Go live failed: ${push.err.split("\n").filter(Boolean).pop() || "unknown error"}`,
+              });
+            return send(res, 200, { ok: true, liveUrl: LIVE_URL, sha: devSha.slice(0, 7) });
           }
 
           return send(res, 404, { error: "Unknown CMS route" });

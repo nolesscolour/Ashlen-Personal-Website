@@ -125,3 +125,11 @@ export const measure = (src) =>
     img.onerror = () => resolve(null);
     img.src = resolveSrc(src);
   });
+
+// ---------- Go live: staging (dev) -> live site (main) ----------
+export const compareLive = () =>
+  HOSTED ? get("compare") : fetch("/__cms/compare", { cache: "no-store" }).then(json);
+export const goLive = (devSha) =>
+  HOSTED
+    ? post("golive", { devSha })
+    : fetch("/__cms/golive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ devSha }) }).then(json);

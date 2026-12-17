@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HOSTED, getPending, gitStatus, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
+import { HOSTED, compareLive, getPending, gitStatus, goLive, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
 import {
   CONTENT_NAMES,
   GALLERY_COLLS,
@@ -76,7 +76,7 @@ export default function Admin() {
   const [sel, setSel] = useState(null); // selected block or item _k
   const [status, setStatus] = useState({ state: "loading" });
   const [toasts, setToasts] = useState([]);
-  const [panel, setPanel] = useState(null); // "issues" | "publish" | "preview"
+  const [panel, setPanel] = useState(null); // "issues" | "publish" | "preview" | "golive"
   const [git, setGit] = useState(null);
   const [insOpen, setInsOpenState] = useState(() => (isPhone() ? false : pref("ins", true)));
   const [navOpen, setNavOpen] = useState(false);
@@ -631,6 +631,9 @@ export default function Admin() {
               Discard
             </button>
           ) : null}
+          <button type="button" className="cms-btn sm ghost" onClick={() => setPanel("golive")} title="Copy what's on staging (dev) to the live site (main)">
+            Go live
+          </button>
           <button
             type="button"
             className="cms-btn sm primary"
@@ -837,6 +840,8 @@ export default function Admin() {
         />
       ) : null}
 
+      {panel === "golive" ? <GoLiveDialog dirty={dirty} onClose={() => setPanel(null)} onSignedOut={() => setAuthed(false)} /> : null}
+
       {panel === "preview" && project ? (
         <div className="cms-modal" role="dialog" aria-label="Preview" onMouseDown={(e) => e.target === e.currentTarget && setPanel(null)}>
           <div className="cms-modal-box wide">
@@ -971,6 +976,148 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
                 }}
               >
                 {busy ? "Publishing…" : "Publish to dev"}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Go live: staging (dev) -> live (main) ----------
+const ago = (iso) => {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+function GoLiveDialog({ dirty, onClose, onSignedOut }) {
+  const [info, setInfo] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(null);
+  const [showCode, setShowCode] = useState(false);
+
+  useEffect(() => {
+    compareLive()
+      .then(setInfo)
+      .catch((e) => {
+        if (e.status === 401) onSignedOut();
+        setErr(e.message);
+      });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const code = info ? info.files.filter((f) => !f.content) : [];
+  const content = info ? info.files.filter((f) => f.content) : [];
+
+  return (
+    <div className="cms-modal" role="dialog" aria-label="Go live" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
+      <div className="cms-modal-box">
+        <div className="cms-modal-head">
+          <h2>Go live</h2>
+          <button type="button" className="cms-icon" aria-label="Close" disabled={busy} onClick={onClose}>✕</button>
+        </div>
+
+        {done ? (
+          <div className="cms-pub-done">
+            <p className="cms-pub-big">{done.nothing ? "Already live." : "Going live."}</p>
+            <p className="cms-help">
+              {done.nothing
+                ? "The live site already has everything on staging."
+                : `The live site is updating to staging (${done.sha}). Vercel usually finishes in a minute or two.`}
+            </p>
+            <div className="cms-modal-foot">
+              {done.liveUrl ? (
+                <a className="cms-btn ghost" href={done.liveUrl} target="_blank" rel="noreferrer">Open live site ↗</a>
+              ) : null}
+              <button type="button" className="cms-btn primary" onClick={onClose}>Done</button>
+            </div>
+          </div>
+        ) : err && !info ? (
+          <p className="cms-callout error">{err}</p>
+        ) : !info ? (
+          <p className="cms-help">Comparing staging with the live site…</p>
+        ) : !info.ahead ? (
+          <>
+            <p className="cms-help">The live site already matches staging. Publish something first, check it on staging, then come back.</p>
+            <div className="cms-modal-foot">
+              <button type="button" className="cms-btn primary" onClick={onClose}>OK</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="cms-help">
+              Copies everything on staging (<span className="cms-mono">{info.staging}</span>) to the live site (
+              <span className="cms-mono">{info.live}</span>).{" "}
+              {info.stagingUrl ? (
+                <a className="cms-link" href={info.stagingUrl} target="_blank" rel="noreferrer">
+                  Check staging first ↗
+                </a>
+              ) : null}
+            </p>
+
+            {dirty ? (
+              <p className="cms-callout warn">You have unpublished edits. They aren't on staging yet, so they won't go live. Publish first if you want them included.</p>
+            ) : null}
+
+            <div className="cms-ins-k">
+              {info.ahead} update{info.ahead === 1 ? "" : "s"} not live yet
+            </div>
+            <ul className="cms-golive-list">
+              {info.commits.slice(0, 12).map((c) => (
+                <li key={c.sha}>
+                  <span>{c.message}</span>
+                  <span className="cms-mono">{ago(c.date)}</span>
+                </li>
+              ))}
+              {info.commits.length > 12 ? <li className="muted">and {info.commits.length - 12} more</li> : null}
+            </ul>
+
+            <p className="cms-help">
+              {content.length} content file{content.length === 1 ? "" : "s"} (text and images)
+              {code.length ? `, plus ${code.length} code or design file${code.length === 1 ? "" : "s"}` : ""}.
+            </p>
+            {code.length ? (
+              <div className="cms-callout warn">
+                This also changes how the site looks or works, not just its content.{" "}
+                <button type="button" className="cms-linkbtn" onClick={() => setShowCode((v) => !v)}>
+                  {showCode ? "Hide files" : "Show files"}
+                </button>
+                {showCode ? (
+                  <ul className="cms-golive-files">
+                    {code.map((f) => (
+                      <li key={f.path} className="cms-mono">{f.status === "added" ? "+ " : f.status === "removed" ? "− " : "~ "}{f.path}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+            {info.behind ? (
+              <p className="cms-help">The live site also has {info.behind} change{info.behind === 1 ? "" : "s"} staging doesn't; they'll be kept and combined.</p>
+            ) : null}
+
+            {err ? <p className="cms-callout error">{err}</p> : null}
+
+            <div className="cms-modal-foot">
+              <button type="button" className="cms-btn ghost" disabled={busy} onClick={onClose}>Cancel</button>
+              <button
+                type="button"
+                className="cms-btn primary"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setErr("");
+                  try {
+                    setDone(await goLive(info.devSha));
+                  } catch (e) {
+                    if (e.status === 401) onSignedOut();
+                    setErr(e.message);
+                  }
+                  setBusy(false);
+                }}
+              >
+                {busy ? "Going live…" : `Go live with ${info.ahead} update${info.ahead === 1 ? "" : "s"}`}
               </button>
             </div>
           </>

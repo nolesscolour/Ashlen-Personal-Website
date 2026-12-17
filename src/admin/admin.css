@@ -1880,3 +1880,53 @@ html.cms-admin section {
   margin-top: 28px;
   padding-left: 10px !important;
 }
+
+/* ================= Go live ================= */
+.cms-golive-list {
+  max-height: 240px;
+  overflow: auto;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  list-style: none;
+}
+.cms-golive-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.cms-golive-list li + li {
+  border-top: 1px solid var(--soft);
+}
+.cms-golive-list li span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cms-golive-list .cms-mono {
+  flex: none;
+  color: var(--ink-soft);
+}
+.cms-golive-list .muted {
+  color: var(--ink-soft);
+}
+.cms-golive-files {
+  max-height: 160px;
+  overflow: auto;
+  margin-top: 8px;
+  list-style: none;
+}
+.cms-golive-files li {
+  padding: 2px 0;
+}
+.cms-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  color: inherit !important;
+}
