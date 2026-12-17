@@ -35,12 +35,10 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
     const px = t.hiddenX > 0.01 ? reach((e.clientX - r.left) / r.width) : t.x;
     const py = t.hiddenY > 0.01 ? reach((e.clientY - r.top) / r.height) : t.y;
     img.current.style.objectPosition = `${px * 100}% ${py * 100}%`;
-    img.current.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   };
   const reset = () => {
     if (!img.current) return;
     img.current.style.objectPosition = `${t.x * 100}% ${t.y * 100}%`;
-    img.current.style.transformOrigin = `${t.x * 100}% ${t.y * 100}%`;
   };
 
   return (

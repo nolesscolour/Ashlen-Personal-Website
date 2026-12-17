@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RULES, SHAPES, checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
+import { RULES, SHAPES, checkImage, cropStyle, layoutRows, nearestShape, standardShape, thumbOf } from "../lib/smartRows";
 import { resolveSrc } from "./api";
 
 // The "Set thumbnail" window. It opens before an image is uploaded (Cancel means nothing is uploaded),
@@ -77,21 +77,21 @@ function Dialog({ req, onDone }) {
   const [shape, setShape] = useState(SHAPES.includes(start.shape) ? start.shape : nearestShape(w, h));
   const [x, setX] = useState(typeof start.x === "number" ? start.x : 0.5);
   const [y, setY] = useState(typeof start.y === "number" ? start.y : 0.5);
-  const [zoom, setZoom] = useState(typeof start.zoom === "number" ? start.zoom : 1);
   const drag = useRef(null);
   const box = useRef(null);
 
-  const thumb = { shape, x: +x.toFixed(3), y: +y.toFixed(3), zoom: +(+zoom).toFixed(2) };
-  const t = thumbOf({ w, h, thumb });
+  const std = standardShape(w, h);
+  // standard images sit whole, so there is nothing to choose
+  const thumb = std ? { shape: std } : { shape, x: +x.toFixed(3), y: +y.toFixed(3) };
+  const t = thumbOf({ src, w, h, thumb });
   const checks = checkImage(w, h, local ? bytes || 0 : 0).filter((c) => local || !/MB/.test(c.msg));
   const blocked = local && checks.some((c) => c.level === "block");
-  const me = useMemo(() => ({ src, w, h, thumb, caption: "" }), [src, w, h, shape, x, y, zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  const me = useMemo(() => ({ src, w, h, thumb, caption: "" }), [src, w, h, shape, x, y]); // eslint-disable-line react-hooks/exhaustive-deps
   const nat = nearestShape(w, h);
-  const outside = w / h > 2 || w / h < 2 / 3;
 
-  // box size: fit the shape inside 420 x 340
+  // box size: fit the shape inside 420 x 380
   const r = t.ratio;
-  const bw = Math.round(Math.min(420, 340 * r));
+  const bw = Math.round(Math.min(420, 380 * r));
 
   const onDown = (e) => {
     drag.current = { px: e.clientX, py: e.clientY, x, y };
@@ -123,11 +123,16 @@ function Dialog({ req, onDone }) {
           <button type="button" className="cms-icon" aria-label="Close" onClick={() => onDone(null)}>✕</button>
         </div>
         <p className="cms-help">
-          {name ? <span className="cms-mono">{name}</span> : null} {w}×{h}px. Pick a shape, then drag the image to choose what shows. Clicking it on the site always opens the full image.
+          {name ? <span className="cms-mono">{name}</span> : null} {w}×{h}px.{" "}
+          {std
+            ? `A standard ${std} image, so it sits whole in the grid. Nothing to crop.`
+            : "Not a standard shape, so the grid shows part of it and hovering slides through the rest. Pick a shape and drag to choose what shows first."}{" "}
+          Clicking it on the site always opens the full image.
         </p>
 
         <div className="cms-thumb-main">
           <div className="cms-thumb-left">
+            {std ? null : (
             <div className="cms-thumb-shapes" role="radiogroup" aria-label="Thumbnail shape">
               {SHAPES.map((s) => (
                 <button
@@ -143,10 +148,11 @@ function Dialog({ req, onDone }) {
                   }}
                 >
                   {s}
-                  {s === nat ? <span className="cms-chip-note"> original</span> : null}
+                  {s === nat ? <span className="cms-chip-note"> nearest</span> : null}
                 </button>
               ))}
             </div>
+            )}
             <div
               ref={box}
               className={`cms-thumb-crop${t.hiddenX > 0.005 || t.hiddenY > 0.005 ? " movable" : ""}`}
@@ -158,14 +164,6 @@ function Dialog({ req, onDone }) {
             >
               <img src={src} alt="" draggable={false} style={cropStyle(t)} />
             </div>
-            <label className="cms-thumb-zoom">
-              <span>Zoom</span>
-              <input type="range" min="1" max="3" step="0.05" value={zoom} onChange={(e) => setZoom(+e.target.value)} />
-              <span className="cms-mono">{(+zoom).toFixed(1)}×</span>
-            </label>
-            {outside ? (
-              <p className="cms-help">This image is outside the shapes the gallery allows (2:3 to 2:1), so the thumbnail shows part of it. Hovering on the site slides through the rest.</p>
-            ) : null}
           </div>
 
           <div className="cms-thumb-right">

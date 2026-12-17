@@ -81,7 +81,7 @@ function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add the
             toast?.(`${f.name} skipped: ${block.msg}`, "error");
             continue;
           }
-          extra = { w: size.w, h: size.h, thumb: { shape: nearestShape(size.w, size.h), x: 0.5, y: 0.5, zoom: 1 } };
+          extra = { w: size.w, h: size.h, thumb: { shape: nearestShape(size.w, size.h), x: 0.5, y: 0.5 } };
         }
       }
       setProgress(`Uploading ${i + 1} of ${list.length}…`);

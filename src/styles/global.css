@@ -376,7 +376,7 @@ footer img {
   user-select: none;
 }
 .sg-media.pans img {
-  transition: object-position 0.35s ease-out, transform-origin 0.35s ease-out;
+  transition: object-position 0.35s ease-out;
 }
 .sg-ph {
   display: flex;

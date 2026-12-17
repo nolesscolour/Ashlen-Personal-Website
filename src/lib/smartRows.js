@@ -1,14 +1,16 @@
 // Smart rows: the gallery layout shared by the site and the CMS.
 //
-// Every thumbnail uses one of the preset shapes below. Rows always fill the full width; each image keeps
+// Standard shapes (the usual social and screen sizes) sit whole in the grid, never cropped.
+// Anything else is cropped to the nearest standard shape, and hovering slides through the rest. Rows always fill the full width; each image keeps
 // its thumbnail shape, so a wide image gets a wide slot and a tall one a narrow slot at the same row height.
 // If an image would make its row look bad, it may be moved a few places later (never earlier), and leftovers
 // end up at the end. The first image and anything pinned never move.
 
-export const SHAPES = ["2:3", "3:4", "4:5", "1:1", "4:3", "3:2", "16:9", "2:1"];
+export const SHAPES = ["9:16", "2:3", "3:4", "4:5", "1:1", "5:4", "4:3", "3:2", "16:9"];
+const TOLERANCE = 0.02; // within 2% of a standard shape counts as that shape
 export const MAX_DEFER = 3; // places an image may move later
 const MAX_EARLIER = 2; // places an image may slide earlier when others are pushed past it
-const PAN_MIN = 0.15; // hover pan only when more than this share of the image is hidden
+const PAN_MIN = 0.01; // any real crop pans on hover
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const num = (v, d) => (typeof v === "number" && Number.isFinite(v) ? v : d);
@@ -25,40 +27,43 @@ export const nearestShape = (w, h) => {
   return best;
 };
 
+// The standard shape an image already is, or null
+export function standardShape(w, h) {
+  const r = w > 0 && h > 0 ? w / h : 0;
+  return SHAPES.find((sh) => Math.abs(r / shapeRatio(sh) - 1) <= TOLERANCE) || null;
+}
+
 // What a tile shows: its shape, where the crop sits (x, y from 0 to 1, as CSS object-position) and how much is hidden.
+// Standard images show whole at their own ratio. Others use thumb.shape (a standard shape, default the nearest)
+// and thumb.x / thumb.y for which part shows.
 export function thumbOf(it = {}) {
   const imgRatio = it.w > 0 && it.h > 0 ? it.w / it.h : 1;
-  if (it.type === "video") {
-    // videos are never cropped: the tile is the video's own (allowed) shape
-    const shape = videoShape(it.w, it.h) || nearestShape(it.w, it.h);
-    return { shape, ratio: shapeRatio(shape), imgRatio, zoom: 1, x: 0.5, y: 0.5, hiddenX: 0, hiddenY: 0, pans: false };
+  const std = standardShape(it.w, it.h);
+  if (std || !it.src) {
+    return { shape: std || nearestShape(it.w, it.h), standard: !!std, ratio: std ? imgRatio : shapeRatio(nearestShape(it.w, it.h)), imgRatio, x: 0.5, y: 0.5, hiddenX: 0, hiddenY: 0, pans: false };
   }
   const t = it.thumb || {};
   const shape = SHAPES.includes(t.shape) ? t.shape : nearestShape(it.w, it.h);
   const ratio = shapeRatio(shape);
-  const zoom = clamp(num(t.zoom, 1), 1, 3);
-  // share of the image's width (or height) that fits in the tile
-  const showX = imgRatio > ratio ? ratio / imgRatio / zoom : 1 / zoom;
-  const showY = imgRatio > ratio ? 1 / zoom : imgRatio / ratio / zoom;
+  const hiddenX = imgRatio > ratio ? 1 - ratio / imgRatio : 0;
+  const hiddenY = imgRatio > ratio ? 0 : 1 - imgRatio / ratio;
   return {
     shape,
+    standard: false,
     ratio,
     imgRatio,
-    zoom,
     x: clamp(num(t.x, 0.5), 0, 1),
     y: clamp(num(t.y, 0.5), 0, 1),
-    hiddenX: 1 - showX,
-    hiddenY: 1 - showY,
-    pans: 1 - showX > PAN_MIN || 1 - showY > PAN_MIN,
+    hiddenX,
+    hiddenY,
+    pans: hiddenX > PAN_MIN || hiddenY > PAN_MIN,
   };
 }
 
-// CSS for the <img> inside a tile: cover the shape, sit where the crop says, zoom around that point
+// CSS for the <img> inside a tile: cover the shape, sit where the crop says (no zoom, ever)
 export const cropStyle = (t) => ({
   objectFit: "cover",
   objectPosition: `${t.x * 100}% ${t.y * 100}%`,
-  transform: t.zoom > 1 ? `scale(${t.zoom})` : undefined,
-  transformOrigin: `${t.x * 100}% ${t.y * 100}%`,
 });
 
 // Target row height and row size for a container width
@@ -181,16 +186,13 @@ export function checkImage(w, h, bytes) {
 
 // ---------- video rules (uploads are switched off until VIDEO_UPLOADS is turned on in src/admin/api.js) ----------
 export const VIDEO = {
-  shapes: ["16:9", "9:16", "1:1", "4:5"],
+  shapes: SHAPES, // a video must already be a standard shape; videos are never cropped
   maxLong: 1920, // 1080p
   maxBytes: 4 * 1024 * 1024,
 };
 
 // the allowed shape a video already is (within 2%), or null
-export function videoShape(w, h) {
-  const r = w > 0 && h > 0 ? w / h : 0;
-  return VIDEO.shapes.find((s) => Math.abs(r / shapeRatio(s) - 1) < 0.02) || null;
-}
+export const videoShape = (w, h) => standardShape(w, h);
 
 // [{ level: "block", msg }] for an MP4 that breaks the rules
 export function checkVideo(w, h, bytes) {

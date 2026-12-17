@@ -114,24 +114,27 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
         <div className="cms-thumb-ins">
           <div className="cms-ins-k">Thumbnail</div>
           <div className="cms-row">
-            <span className="cms-mono">{thumbOf(it).shape}{thumbOf(it).zoom > 1 ? ` · ${thumbOf(it).zoom.toFixed(1)}×` : ""}</span>
-            <button
-              type="button"
-              className="cms-btn sm"
-              disabled={!it.src}
-              onClick={async () => {
-                const r = await askThumb({ src: resolveSrc(it.src), w: it.w, h: it.h, initial: it.thumb, items, index: i, name: it.src.split("/").pop() });
-                if (r) set({ thumb: r.thumb }, "op");
-              }}
-            >
-              Change thumbnail
-            </button>
+            <span className="cms-mono">
+              {thumbOf(it).shape} · {thumbOf(it).standard ? "whole" : "cropped, pans on hover"}
+            </span>
+            {it.src && !thumbOf(it).standard ? (
+              <button
+                type="button"
+                className="cms-btn sm"
+                onClick={async () => {
+                  const r = await askThumb({ src: resolveSrc(it.src), w: it.w, h: it.h, initial: it.thumb, items, index: i, name: it.src.split("/").pop() });
+                  if (r) set({ thumb: r.thumb }, "op");
+                }}
+              >
+                Choose what shows
+              </button>
+            ) : null}
           </div>
           <label className="cms-check">
             <input type="checkbox" checked={i === 0 || !!it.pin} disabled={i === 0} onChange={(e) => set({ pin: e.target.checked || undefined }, "op")} />
             <span>Keep in place{i === 0 ? " (the first image always stays first)" : ""}</span>
           </label>
-          <p className="cms-help">Shapes run from {SHAPES[0]} to {SHAPES[SHAPES.length - 1]}. Unpinned images can move up to 3 places later on the site so rows fit.</p>
+          <p className="cms-help">Standard shapes ({SHAPES.join(", ")}) sit whole. Anything else is cropped to the nearest one and slides on hover. Unpinned images can move up to 3 places later so rows fit.</p>
         </div>
       ) : null}
       <Area label="Caption" help="Shown under the image and used as its alt text" value={it.caption} onChange={(v) => set({ caption: v })} />
