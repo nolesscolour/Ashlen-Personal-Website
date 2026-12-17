@@ -1930,3 +1930,71 @@ html.cms-admin section {
   text-decoration: underline;
   color: inherit !important;
 }
+
+/* Go live picker */
+.cms-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 2px;
+}
+.cms-pick-group .cms-ins-k {
+  margin-bottom: 6px;
+}
+.cms-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer !important;
+}
+.cms-pick-row + .cms-pick-row {
+  margin-top: 6px;
+}
+.cms-pick-row:hover {
+  background: var(--soft);
+}
+.cms-pick-row.locked {
+  opacity: 0.75;
+}
+.cms-pick-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+.cms-pick-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.cms-pick-status {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.cms-pick-status.new {
+  background: #e8f1ec;
+  color: var(--green);
+}
+.cms-pick-status.removed {
+  background: var(--red-bg);
+  color: var(--red);
+}
+.cms-pick-meta {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-soft) !important;
+}
+.cms-pick-note {
+  margin-top: 6px;
+}

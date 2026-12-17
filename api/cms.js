@@ -172,6 +172,96 @@ const validate = {
   about: (a) => a && !Array.isArray(a) && Array.isArray(a.experience),
 };
 
+// ---------- Go live planning: what differs between live (main) and staging (dev), item by item ----------
+const refSha = async (branch) => (await ghJSON(`/git/ref/heads/${branch}`)).object.sha;
+const treeMap = async (sha) => {
+  const c = await ghJSON(`/git/commits/${sha}`);
+  const t = await ghJSON(`/git/trees/${c.tree.sha}?recursive=1`);
+  const m = {};
+  for (const e of t.tree || []) if (e.type === "blob") m[e.path] = e.sha;
+  return m;
+};
+const jsonAt = async (path, ref) => {
+  const t = await textAt(path, ref);
+  try {
+    return t == null ? null : JSON.parse(t);
+  } catch {
+    return null;
+  }
+};
+const sameJSON = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const IMG_RE = /\/(?:work|gallery|about)\/[a-z0-9/-]+\.(?:png|webp)/g;
+const imagesIn = (v, devTree, mainTree) =>
+  [...new Set((JSON.stringify(v ?? "").match(IMG_RE) || []).map((src) => `public${src}`))].filter((p) => devTree[p] && devTree[p] !== mainTree[p]);
+
+async function livePlan(mainSha, devSha) {
+  const [mainTree, devTree] = await Promise.all([treeMap(mainSha), treeMap(devSha)]);
+  const main = {};
+  const dev = {};
+  for (const [name, path] of Object.entries(FILES)) {
+    [main[name], dev[name]] = await Promise.all([mainTree[path] ? jsonAt(path, mainSha) : null, devTree[path] ? jsonAt(path, devSha) : null]);
+  }
+  // the first time, live doesn't have the CMS's content files yet, so everything must go together
+  const codeRequired = Object.values(FILES).some((p) => !mainTree[p] && devTree[p]);
+  const units = [];
+  const unit = (u) => units.push({ ...u, images: imagesIn(u.value, devTree, mainTree) });
+
+  const mp = Array.isArray(main.projects) ? main.projects : [];
+  const dp = Array.isArray(dev.projects) ? dev.projects : [];
+  for (const p of dp) {
+    const old = mp.find((x) => x.slug === p.slug);
+    if (!sameJSON(old, p)) unit({ id: `project:${p.slug}`, file: "projects", label: p.title || p.slug, group: "Work", status: old ? "changed" : "new", value: p });
+  }
+  for (const p of mp) if (!dp.some((x) => x.slug === p.slug)) unit({ id: `project:${p.slug}`, file: "projects", label: p.title || p.slug, group: "Work", status: "removed", value: null });
+  const common = (a, b) => a.map((p) => p.slug).filter((s) => b.some((x) => x.slug === s));
+  if (common(mp, dp).join() !== common(dp, mp).join()) unit({ id: "order", file: "projects", label: "Project order", group: "Work", status: "changed", value: null });
+
+  for (const [k, label] of [["designs", "Design"], ["photos", "Photo"], ["craft", "Home craft strip"]])
+    if (!sameJSON(main.gallery?.[k], dev.gallery?.[k])) unit({ id: `gallery:${k}`, file: "gallery", label, group: "Gallery", status: "changed", value: dev.gallery?.[k] });
+  if (!sameJSON(main.experiments, dev.experiments)) unit({ id: "experiments", file: "experiments", label: "AI Experiments", group: "Gallery", status: "changed", value: dev.experiments });
+  if (!sameJSON(main.about, dev.about)) unit({ id: "about", file: "about", label: "Bio and experience", group: "About", status: "changed", value: dev.about });
+
+  const codeFiles = Object.keys({ ...mainTree, ...devTree })
+    .filter((p) => !isContentPath(p) && mainTree[p] !== devTree[p] && devTree[p])
+    .map((p) => ({ path: p, devSha: devTree[p], status: mainTree[p] ? "modified" : "added" }));
+  const removed = Object.keys(mainTree).filter((p) => !isContentPath(p) && !devTree[p]);
+  if (codeFiles.length || removed.length)
+    units.push({ id: "code", file: null, label: "Site code and design", group: "Code", status: "changed", files: [...codeFiles.map((f) => ({ path: f.path, status: f.status })), ...removed.map((p) => ({ path: p, status: "removed" }))] });
+
+  return { units: units.map(({ value, ...u }) => u), codeRequired, main, dev, mainTree, devTree, codeFiles: [...codeFiles, ...removed.map((p) => ({ path: p, devSha: null }))] };
+}
+
+// live's content file with only the picked items taken from staging
+function applyUnits(name, liveVal, stagingVal, ids) {
+  if (liveVal == null) return stagingVal;
+  if (name === "projects") {
+    let out = [...liveVal];
+    for (const p of stagingVal || []) {
+      if (!ids.has(`project:${p.slug}`)) continue;
+      const i = out.findIndex((x) => x.slug === p.slug);
+      if (i > -1) out[i] = p;
+      else {
+        // new project: put it after the one before it on staging
+        const before = (stagingVal || [])[(stagingVal || []).indexOf(p) - 1];
+        const j = before ? out.findIndex((x) => x.slug === before.slug) : -1;
+        out.splice(j + 1, 0, p);
+      }
+    }
+    out = out.filter((x) => !(ids.has(`project:${x.slug}`) && !(stagingVal || []).some((p) => p.slug === x.slug)));
+    if (ids.has("order")) {
+      const rank = new Map((stagingVal || []).map((p, i) => [p.slug, i]));
+      out = [...out].sort((a, b) => (rank.get(a.slug) ?? 1e9) - (rank.get(b.slug) ?? 1e9));
+    }
+    return out;
+  }
+  if (name === "gallery") {
+    const out = { ...liveVal };
+    for (const k of ["designs", "photos", "craft"]) if (ids.has(`gallery:${k}`)) out[k] = stagingVal?.[k] || [];
+    return out;
+  }
+  return stagingVal; // experiments, about: one item each
+}
+
 // ---------- handler ----------
 export default async function handler(req, res) {
   const url = new URL(req.url, "http://x");
@@ -295,14 +385,22 @@ export default async function handler(req, res) {
     }
 
     if (op === "compare" && req.method === "GET") {
-      const cmp = await ghJSON(`/compare/${LIVE}...${BRANCH}`);
-      const files = (cmp.files || []).map((f) => ({ path: f.filename, status: f.status, content: isContentPath(f.filename) }));
+      const [devSha, mainSha] = await Promise.all([headSha(), refSha(LIVE)]);
+      const [cmp, back, plan] = await Promise.all([
+        ghJSON(`/compare/${mainSha}...${devSha}`),
+        ghJSON(`/compare/${devSha}...${mainSha}`),
+        livePlan(mainSha, devSha),
+      ]);
       return send(res, 200, {
         ahead: cmp.ahead_by,
         behind: cmp.behind_by,
-        devSha: (cmp.commits || []).length ? cmp.commits[cmp.commits.length - 1].sha : await headSha(),
+        devSha,
+        mainSha,
         commits: (cmp.commits || []).map((c) => ({ sha: c.sha.slice(0, 7), message: String(c.commit.message).split("\n")[0], date: c.commit.author?.date })).reverse(),
-        files,
+        units: plan.units,
+        codeRequired: plan.codeRequired,
+        liveHasOwnCode: (back.files || []).some((f) => !isContentPath(f.filename)),
+        selectable: true,
         stagingUrl: STAGING_URL,
         liveUrl: LIVE_URL,
         live: LIVE,
@@ -311,31 +409,62 @@ export default async function handler(req, res) {
     }
 
     if (op === "golive" && req.method === "POST") {
-      const { devSha = "" } = await readJSON(req);
-      if (!/^[0-9a-f]{40}$/.test(devSha)) return send(res, 400, { error: "Missing staging version" });
-      const head = await headSha();
-      if (head !== devSha) return send(res, 409, { error: "Staging changed while you were looking. Close this and open Go live again to review the latest." });
-      const cmp = await ghJSON(`/compare/${LIVE}...${devSha}`);
-      if (!cmp.ahead_by) return send(res, 200, { ok: true, nothing: true });
-      if (cmp.behind_by === 0) {
-        // live is simply behind staging: move it forward, no merge commit
+      const { devSha = "", mainSha = "", units: picked } = await readJSON(req);
+      if (!/^[0-9a-f]{40}$/.test(devSha) || !/^[0-9a-f]{40}$/.test(mainSha)) return send(res, 400, { error: "Missing versions" });
+      const [devNow, mainNow] = await Promise.all([headSha(), refSha(LIVE)]);
+      if (devNow !== devSha || mainNow !== mainSha)
+        return send(res, 409, { error: "Staging or the live site changed while you were looking. Close this and open Go live again." });
+      const plan = await livePlan(mainSha, devSha);
+      if (!plan.units.length) return send(res, 200, { ok: true, nothing: true });
+      const ids = new Set(Array.isArray(picked) ? picked : plan.units.map((u) => u.id));
+      if (plan.codeRequired) plan.units.forEach((u) => ids.add(u.id));
+      const chosen = plan.units.filter((u) => ids.has(u.id));
+      if (!chosen.length) return send(res, 400, { error: "Pick at least one thing to put live." });
+
+      const everything = chosen.length === plan.units.length;
+      const cmp = await ghJSON(`/compare/${mainSha}...${devSha}`);
+      if (everything && cmp.behind_by === 0) {
+        // all of staging, and live has nothing of its own: just move live forward
         try {
           await ghJSON(`/git/refs/heads/${LIVE}`, { method: "PATCH", body: JSON.stringify({ sha: devSha, force: false }) });
         } catch (e) {
           if (e.gh === 422) return send(res, 409, { error: `${LIVE} changed at the same moment. Open Go live again.` });
           throw e;
         }
-      } else {
-        // live has something staging doesn't (a fix made straight on main): merge staging into it
-        try {
-          await ghJSON(`/merges`, { method: "POST", body: JSON.stringify({ base: LIVE, head: devSha, commit_message: `Go live: ${BRANCH} into ${LIVE} (from the CMS)` }) });
-        } catch (e) {
-          if (e.gh === 409)
-            return send(res, 409, { error: `${LIVE} and ${BRANCH} both changed the same lines, so they can't be combined automatically. This one needs merging by hand.` });
-          throw e;
-        }
+        return send(res, 200, { ok: true, liveUrl: LIVE_URL, sha: devSha.slice(0, 7), count: chosen.length });
       }
-      return send(res, 200, { ok: true, liveUrl: LIVE_URL, sha: devSha.slice(0, 7) });
+
+      if (ids.has("code")) {
+        const back = await ghJSON(`/compare/${devSha}...${mainSha}`);
+        if ((back.files || []).some((f) => !isContentPath(f.filename)))
+          return send(res, 409, { error: "The live site has code changes that staging doesn't, so code can't be copied over automatically. Untick “Site code and design”, or merge by hand." });
+      }
+
+      // build live's next version: live as it is, plus the picked items from staging
+      const entries = [];
+      if (ids.has("code")) {
+        for (const f of plan.codeFiles) entries.push({ path: f.path, mode: "100644", type: "blob", sha: f.devSha });
+      }
+      for (const name of Object.keys(FILES)) {
+        const mine = chosen.filter((u) => u.file === name);
+        if (!mine.length) continue;
+        const merged = applyUnits(name, plan.main[name], plan.dev[name], new Set(mine.map((u) => u.id)));
+        entries.push({ path: FILES[name], mode: "100644", type: "blob", content: JSON.stringify(merged, null, 2) + "\n" });
+      }
+      const imgs = new Set(chosen.flatMap((u) => u.images || []));
+      for (const p of imgs) if (plan.devTree[p]) entries.push({ path: p, mode: "100644", type: "blob", sha: plan.devTree[p] });
+
+      const base = await ghJSON(`/git/commits/${mainSha}`);
+      const tree = await ghJSON(`/git/trees`, { method: "POST", body: JSON.stringify({ base_tree: base.tree.sha, tree: entries }) });
+      const label = chosen.map((u) => u.label).slice(0, 4).join(", ") + (chosen.length > 4 ? ` +${chosen.length - 4} more` : "");
+      const commit = await ghJSON(`/git/commits`, { method: "POST", body: JSON.stringify({ message: `Go live: ${label} (from the CMS)`, tree: tree.sha, parents: [mainSha] }) });
+      try {
+        await ghJSON(`/git/refs/heads/${LIVE}`, { method: "PATCH", body: JSON.stringify({ sha: commit.sha, force: false }) });
+      } catch (e) {
+        if (e.gh === 422) return send(res, 409, { error: `${LIVE} changed at the same moment. Open Go live again.` });
+        throw e;
+      }
+      return send(res, 200, { ok: true, liveUrl: LIVE_URL, sha: commit.sha.slice(0, 7), count: chosen.length });
     }
 
     return send(res, 404, { error: "Unknown op" });

@@ -5,6 +5,9 @@
 
 export const HOSTED = !import.meta.env.DEV || import.meta.env.VITE_CMS_MODE === "hosted";
 
+// staging = the dev branch's Vercel address; Publish lands there first
+export const STAGING_URL = "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
+
 const json = async (res) => {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status})`), { status: res.status });
@@ -129,7 +132,8 @@ export const measure = (src) =>
 // ---------- Go live: staging (dev) -> live site (main) ----------
 export const compareLive = () =>
   HOSTED ? get("compare") : fetch("/__cms/compare", { cache: "no-store" }).then(json);
-export const goLive = (devSha) =>
+// body: { devSha, mainSha, units } (online can pick items; local sends everything)
+export const goLive = (body) =>
   HOSTED
-    ? post("golive", { devSha })
-    : fetch("/__cms/golive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ devSha }) }).then(json);
+    ? post("golive", body)
+    : fetch("/__cms/golive", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(json);

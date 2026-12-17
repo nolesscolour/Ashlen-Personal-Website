@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { HOSTED, compareLive, getPending, gitStatus, goLive, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
+import { HOSTED, STAGING_URL, compareLive, getPending, gitStatus, goLive, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
 import {
   CONTENT_NAMES,
   GALLERY_COLLS,
@@ -595,10 +595,11 @@ export default function Admin() {
             {errors.length ? `${errors.length} to fix` : warns.length ? `${warns.length} to check` : "No issues"}
           </button>
           {view.kind === "project" ? (
-            <button type="button" className="cms-btn sm ghost cms-hide-sm" onClick={() => setPanel("preview")}>Preview</button>
-          ) : (
-            <a className="cms-btn sm ghost cms-hide-sm" href={sitePath} target="_blank" rel="noreferrer" title="Opens the saved version">Open page ↗</a>
-          )}
+            <button type="button" className="cms-btn sm ghost cms-hide-sm" onClick={() => setPanel("preview")} title="Your unpublished draft, as it will look">Preview</button>
+          ) : null}
+          <a className="cms-btn sm ghost cms-hide-sm" href={`${STAGING_URL}${sitePath}`} target="_blank" rel="noreferrer" title="This page on staging: everything you've published, before Go live">
+            Staging ↗
+          </a>
           <span className={`cms-status ${dirty ? "dirty" : status.state}`} role="status" title={HOSTED && dirty ? "Kept in this browser until you publish" : undefined}>
             {HOSTED
               ? dirty
@@ -798,6 +799,7 @@ export default function Admin() {
 
       {panel === "publish" ? (
         <PublishDialog
+          stagingHref={`${STAGING_URL}${sitePath}`}
           git={HOSTED ? hostedGit : git}
           dirty={HOSTED ? false : dirty}
           errors={errors.length}
@@ -889,7 +891,7 @@ function Popover({ children, onClose, className = "" }) {
   );
 }
 
-function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
+function PublishDialog({ git, dirty, errors, onClose, onPublish, stagingHref }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -914,9 +916,12 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish }) {
             <p className="cms-help">
               {result.nothing
                 ? "Nothing new to send. GitHub's dev already has everything."
-                : `Pushed to GitHub's dev${result.sha ? ` (${result.sha})` : ""}. Vercel rebuilds the dev preview on its own, usually within a minute or two. The live site on main hasn't changed.`}
+                : `It's on staging${result.sha ? ` (${result.sha})` : ""}. Vercel needs a minute or two to rebuild it, so refresh if you don't see the change straight away. The live site changes only when you click Go live.`}
             </p>
             <div className="cms-modal-foot">
+              {!result.nothing && stagingHref ? (
+                <a className="cms-btn ghost" href={stagingHref} target="_blank" rel="noreferrer">Open on staging ↗</a>
+              ) : null}
               <button type="button" className="cms-btn primary" onClick={onClose}>Done</button>
             </div>
           </div>
@@ -997,19 +1002,33 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(null);
-  const [showCode, setShowCode] = useState(false);
+  const [openFiles, setOpenFiles] = useState(false);
+  const [picked, setPicked] = useState(new Set());
 
   useEffect(() => {
     compareLive()
-      .then(setInfo)
+      .then((d) => {
+        setInfo(d);
+        // everything ticked to start, except code that can't be copied safely
+        setPicked(new Set((d.units || []).filter((u) => !(u.id === "code" && d.liveHasOwnCode && !d.codeRequired)).map((u) => u.id)));
+      })
       .catch((e) => {
         if (e.status === 401) onSignedOut();
         setErr(e.message);
       });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const code = info ? info.files.filter((f) => !f.content) : [];
-  const content = info ? info.files.filter((f) => f.content) : [];
+  const units = info?.units || null; // online: pick items; local: all or nothing
+  const locked = (u) => info?.codeRequired || (u.id === "code" && info?.liveHasOwnCode);
+  const toggle = (id) =>
+    setPicked((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  const count = units ? (info.codeRequired ? units.length : picked.size) : info?.ahead || 0;
+  const nothingLeft = info && (units ? !units.length : !info.ahead);
+  const groups = units ? ["Work", "Gallery", "About", "Code"].map((g) => [g, units.filter((u) => u.group === g)]).filter(([, l]) => l.length) : [];
 
   return (
     <div className="cms-modal" role="dialog" aria-label="Go live" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
@@ -1025,7 +1044,7 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
             <p className="cms-help">
               {done.nothing
                 ? "The live site already has everything on staging."
-                : `The live site is updating to staging (${done.sha}). Vercel usually finishes in a minute or two.`}
+                : `The live site is updating${done.count ? ` with ${done.count} item${done.count === 1 ? "" : "s"}` : ""} (${done.sha}). Vercel usually finishes in a minute or two; refresh the live page then.`}
             </p>
             <div className="cms-modal-foot">
               {done.liveUrl ? (
@@ -1038,7 +1057,7 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
           <p className="cms-callout error">{err}</p>
         ) : !info ? (
           <p className="cms-help">Comparing staging with the live site…</p>
-        ) : !info.ahead ? (
+        ) : nothingLeft ? (
           <>
             <p className="cms-help">The live site already matches staging. Publish something first, check it on staging, then come back.</p>
             <div className="cms-modal-foot">
@@ -1048,54 +1067,86 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
         ) : (
           <>
             <p className="cms-help">
-              Copies everything on staging (<span className="cms-mono">{info.staging}</span>) to the live site (
-              <span className="cms-mono">{info.live}</span>).{" "}
+              Pick what to copy from staging to the live site. Anything you leave unticked stays on staging for later.{" "}
               {info.stagingUrl ? (
                 <a className="cms-link" href={info.stagingUrl} target="_blank" rel="noreferrer">
-                  Check staging first ↗
+                  Check staging ↗
                 </a>
               ) : null}
             </p>
 
             {dirty ? (
-              <p className="cms-callout warn">You have unpublished edits. They aren't on staging yet, so they won't go live. Publish first if you want them included.</p>
+              <p className="cms-callout warn">You have unpublished edits. They aren't on staging yet, so they can't go live. Publish first if you want them included.</p>
             ) : null}
 
-            <div className="cms-ins-k">
-              {info.ahead} update{info.ahead === 1 ? "" : "s"} not live yet
-            </div>
-            <ul className="cms-golive-list">
-              {info.commits.slice(0, 12).map((c) => (
-                <li key={c.sha}>
-                  <span>{c.message}</span>
-                  <span className="cms-mono">{ago(c.date)}</span>
-                </li>
-              ))}
-              {info.commits.length > 12 ? <li className="muted">and {info.commits.length - 12} more</li> : null}
-            </ul>
-
-            <p className="cms-help">
-              {content.length} content file{content.length === 1 ? "" : "s"} (text and images)
-              {code.length ? `, plus ${code.length} code or design file${code.length === 1 ? "" : "s"}` : ""}.
-            </p>
-            {code.length ? (
-              <div className="cms-callout warn">
-                This also changes how the site looks or works, not just its content.{" "}
-                <button type="button" className="cms-linkbtn" onClick={() => setShowCode((v) => !v)}>
-                  {showCode ? "Hide files" : "Show files"}
-                </button>
-                {showCode ? (
-                  <ul className="cms-golive-files">
-                    {code.map((f) => (
-                      <li key={f.path} className="cms-mono">{f.status === "added" ? "+ " : f.status === "removed" ? "− " : "~ "}{f.path}</li>
-                    ))}
-                  </ul>
+            {units ? (
+              <>
+                {info.codeRequired ? (
+                  <p className="cms-callout warn">This first time everything has to go together, because the live site doesn't have the CMS's content files yet.</p>
                 ) : null}
-              </div>
-            ) : null}
-            {info.behind ? (
-              <p className="cms-help">The live site also has {info.behind} change{info.behind === 1 ? "" : "s"} staging doesn't; they'll be kept and combined.</p>
-            ) : null}
+                <div className="cms-pick">
+                  {groups.map(([g, list]) => (
+                    <div key={g} className="cms-pick-group">
+                      <div className="cms-ins-k">{g}</div>
+                      {list.map((u) => (
+                        <label key={u.id} className={`cms-pick-row${locked(u) ? " locked" : ""}`}>
+                          <input
+                            type="checkbox"
+                            checked={info.codeRequired ? true : picked.has(u.id)}
+                            disabled={locked(u)}
+                            onChange={() => toggle(u.id)}
+                          />
+                          <span className="cms-pick-label">{u.label}</span>
+                          <span className={`cms-pick-status ${u.status}`}>{u.status}</span>
+                          {u.images?.length ? <span className="cms-pick-meta">+{u.images.length} image{u.images.length === 1 ? "" : "s"}</span> : null}
+                          {u.id === "code" ? (
+                            <button
+                              type="button"
+                              className="cms-linkbtn cms-pick-meta"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setOpenFiles((v) => !v);
+                              }}
+                            >
+                              {u.files.length} files
+                            </button>
+                          ) : null}
+                        </label>
+                      ))}
+                      {g === "Code" ? (
+                        <p className="cms-help cms-pick-note">
+                          {info.liveHasOwnCode && !info.codeRequired
+                            ? "The live site has its own code changes, so code can't be copied over automatically. Content still can."
+                            : "Changes how the site looks or works. It goes as one block."}
+                        </p>
+                      ) : null}
+                      {g === "Code" && openFiles ? (
+                        <ul className="cms-golive-files">
+                          {list[0].files.map((f) => (
+                            <li key={f.path} className="cms-mono">{f.status === "added" ? "+ " : f.status === "removed" ? "− " : "~ "}{f.path}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="cms-ins-k">
+                  {info.ahead} update{info.ahead === 1 ? "" : "s"} not live yet
+                </div>
+                <ul className="cms-golive-list">
+                  {info.commits.slice(0, 12).map((c) => (
+                    <li key={c.sha}>
+                      <span>{c.message}</span>
+                      <span className="cms-mono">{ago(c.date)}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="cms-help">From the local CMS everything goes together. Use the online CMS to pick items.</p>
+              </>
+            )}
 
             {err ? <p className="cms-callout error">{err}</p> : null}
 
@@ -1104,12 +1155,12 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
               <button
                 type="button"
                 className="cms-btn primary"
-                disabled={busy}
+                disabled={busy || !count}
                 onClick={async () => {
                   setBusy(true);
                   setErr("");
                   try {
-                    setDone(await goLive(info.devSha));
+                    setDone(await goLive({ devSha: info.devSha, mainSha: info.mainSha, units: units ? [...picked] : undefined }));
                   } catch (e) {
                     if (e.status === 401) onSignedOut();
                     setErr(e.message);
@@ -1117,7 +1168,7 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
                   setBusy(false);
                 }}
               >
-                {busy ? "Going live…" : `Go live with ${info.ahead} update${info.ahead === 1 ? "" : "s"}`}
+                {busy ? "Going live…" : `Go live with ${count} ${units ? "item" : "update"}${count === 1 ? "" : "s"}`}
               </button>
             </div>
           </>
