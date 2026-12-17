@@ -7,6 +7,15 @@
       "caption": "Booking UI"
     },
     {
+      "src": "/gallery/designs/ghhtitled.webp",
+      "w": 1200,
+      "h": 1800,
+      "caption": "",
+      "thumb": {
+        "shape": "2:3"
+      }
+    },
+    {
       "src": "/gallery/designs/nft.webp",
       "w": 1080,
       "h": 1080,
@@ -14,29 +23,6 @@
       "thumb": {
         "shape": "1:1"
       }
-    },
-    {
-      "src": "/brand/end-page.webp",
-      "w": 3840,
-      "h": 1060,
-      "caption": "Opal concept"
-    },
-    {
-      "src": "",
-      "w": 375,
-      "h": 418,
-      "caption": "Greenlite brand",
-      "thumb": {
-        "shape": "1:1",
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    {
-      "src": "",
-      "w": 1400,
-      "h": 1050,
-      "caption": "Viewport UI"
     },
     {
       "src": "/gallery/designs/facebook-image-5.webp",
@@ -50,9 +36,9 @@
       }
     },
     {
-      "src": "/gallery/designs/pool.webp",
-      "w": 6000,
-      "h": 6000,
+      "src": "/gallery/designs/atmosphere.webp",
+      "w": 1920,
+      "h": 1920,
       "caption": "",
       "thumb": {
         "shape": "1:1"
@@ -70,6 +56,12 @@
       }
     },
     {
+      "src": "/brand/end-page.webp",
+      "w": 3840,
+      "h": 1060,
+      "caption": "Opal concept"
+    },
+    {
       "src": "/gallery/designs/free-tote-bag-mockup-1.webp",
       "w": 2400,
       "h": 1800,
@@ -85,6 +77,15 @@
       "caption": "",
       "thumb": {
         "shape": "2:3"
+      }
+    },
+    {
+      "src": "/gallery/designs/pool.webp",
+      "w": 6000,
+      "h": 6000,
+      "caption": "",
+      "thumb": {
+        "shape": "1:1"
       }
     },
     {
@@ -110,30 +111,12 @@
       }
     },
     {
-      "src": "/gallery/designs/atmosphere.webp",
-      "w": 1920,
-      "h": 1920,
-      "caption": "",
-      "thumb": {
-        "shape": "1:1"
-      }
-    },
-    {
       "src": "/gallery/designs/img-7598.webp",
       "w": 1200,
       "h": 1200,
       "caption": "",
       "thumb": {
         "shape": "1:1"
-      }
-    },
-    {
-      "src": "/gallery/designs/ghhtitled.webp",
-      "w": 1200,
-      "h": 1800,
-      "caption": "",
-      "thumb": {
-        "shape": "2:3"
       }
     },
     {
