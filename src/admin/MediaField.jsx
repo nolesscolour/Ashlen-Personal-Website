@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ACCEPT, HOSTED, fmtBytes, listMedia, resolveSrc, uploadFile, weight } from "./api";
+import { askConvert, showProgress } from "./UploadFlow";
 export { ACCEPT };
 
 // Files already uploaded for the current project, shared by every image slot.
@@ -25,22 +26,31 @@ export const useMedia = () => useContext(MediaCtx);
 export function useUploader(onDone, toast, prepare) {
   const { dir, refresh } = useMedia();
   const [busy, setBusy] = useState(false);
-  const upload = async (file) => {
-    if (!file) return;
+  const upload = async (picked) => {
+    if (!picked) return;
+    // 1. quality: original vs WebP (cancel = nothing uploaded)
+    const conv = await askConvert(picked);
+    if (!conv) return;
+    const { file, note } = conv;
+    // 2. the gallery's thumbnail window
     let extra;
     if (prepare) {
-      extra = await prepare(file);
+      extra = await prepare(file, note);
       if (!extra) return;
       if (extra.error) return toast?.(extra.error, "error");
     }
+    // 3. upload, with progress
     setBusy(true);
+    const prog = showProgress(file.name);
     try {
-      const res = await uploadFile(dir, file);
+      const res = await uploadFile(dir, file, prog.set);
       await refresh();
+      prog.done();
       onDone(res.src, extra);
+      if (note && !prepare) toast?.(note);
       if (res.name !== file.name) toast?.(`Saved as ${res.name}`);
     } catch (e) {
-      toast?.(e.message, "error");
+      prog.fail(e.message);
     } finally {
       setBusy(false);
     }
@@ -108,7 +118,7 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, i
         <div className="cms-slot-bar">
           {src && bytes ? <span className={`cms-weight ${weight(bytes)}`}>{fmtBytes(bytes)}</span> : null}
           <button type="button" className="cms-btn sm" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? "Uploading…" : src ? "Replace" : compact ? "Upload" : "Upload PNG or WebP"}
+            {busy ? "Uploading…" : src ? "Replace" : compact ? "Upload" : "Upload image"}
           </button>
         </div>
       ) : null}

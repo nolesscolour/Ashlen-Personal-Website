@@ -24,11 +24,11 @@ const readLocal = (file) =>
   });
 
 // For an upload: show the window, return { w, h, thumb } or null. items/index say where it will sit.
-export async function prepareUpload(file, { items = [], index = items.length, remaining = 0 } = {}) {
+export async function prepareUpload(file, { items = [], index = items.length, remaining = 0, note = null } = {}) {
   const { url, w, h } = await readLocal(file);
   try {
     if (!w || !h) return { error: `${file.name} couldn't be read as an image` };
-    return await askThumb({ src: url, local: true, w, h, bytes: file.size, name: file.name, items, index, remaining });
+    return await askThumb({ src: url, local: true, w, h, bytes: file.size, name: file.name, items, index, remaining, note });
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -72,7 +72,7 @@ function RowPreview({ items, index, me }) {
 }
 
 function Dialog({ req, onDone }) {
-  const { src, w, h, bytes, name, local, items = [], index = 0, remaining = 0 } = req;
+  const { src, w, h, bytes, name, local, items = [], index = 0, remaining = 0, note } = req;
   const start = req.initial || {};
   const [shape, setShape] = useState(SHAPES.includes(start.shape) ? start.shape : nearestShape(w, h));
   const [x, setX] = useState(typeof start.x === "number" ? start.x : 0.5);
@@ -167,6 +167,7 @@ function Dialog({ req, onDone }) {
           </div>
 
           <div className="cms-thumb-right">
+            {note ? <p className="cms-help cms-ok">{note}</p> : null}
             <div className="cms-ins-k">In the gallery</div>
             <RowPreview items={items} index={index} me={me} />
             {checks.length ? (

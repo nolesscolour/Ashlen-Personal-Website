@@ -10,6 +10,8 @@ import RichText from "./RichText";
 import SmartGallery from "../components/SmartGallery";
 import { checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
 import { prepareUpload } from "./ThumbDialog";
+import { toWebp } from "./convert";
+import { askConvert, showProgress } from "./UploadFlow";
 
 // Editors for the Gallery tabs, the Home strip, AI Experiments and the About page.
 // ctx (from Admin): selectedKey, select, update(key, patch, kind), reorder(from, to), append(items), toast, setActiveEditor
@@ -36,7 +38,7 @@ function Sortable({ id, className, children, selected }) {
 
 // ---------- drop several images at once ----------
 // withThumbs: each file goes through the thumbnail window first (gallery); items = the list it joins
-function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add them", withThumbs, items = [] }) {
+function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and JPG are saved as WebP)", withThumbs, items = [] }) {
   const { dir, refresh } = useMedia();
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -62,12 +64,29 @@ function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add the
     if (!list.length) return;
     const added = [];
     let asIs = false;
-    for (const [i, f] of list.entries()) {
+    let same = null; // "same for the others": quality settings from the first window
+    for (const [i, picked] of list.entries()) {
+      let f;
+      let note;
+      setProgress(`Preparing ${i + 1} of ${list.length}…`);
+      if (same) {
+        try {
+          ({ file: f, note } = await toWebp(picked, same));
+        } catch (e) {
+          toast?.(e.message, "error");
+          continue;
+        }
+      } else {
+        const conv = await askConvert(picked, { remaining: list.length - i - 1 });
+        if (!conv) continue; // cancelled: this file isn't uploaded
+        ({ file: f, note } = conv);
+        if (conv.rest) same = conv.rest;
+      }
       let extra = null;
       if (withThumbs) {
         if (!asIs) {
           setProgress(`Setting thumbnail ${i + 1} of ${list.length}…`);
-          extra = await prepareUpload(f, { items: [...items, ...added], index: items.length + added.length, remaining: list.length - i - 1 });
+          extra = await prepareUpload(f, { items: [...items, ...added], index: items.length + added.length, remaining: list.length - i - 1, note });
           if (!extra) continue; // cancelled: this file isn't uploaded
           if (extra.error) {
             toast?.(extra.error, "error");
@@ -85,15 +104,17 @@ function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add the
         }
       }
       setProgress(`Uploading ${i + 1} of ${list.length}…`);
+      const prog = showProgress(list.length > 1 ? `${f.name} (${i + 1} of ${list.length})` : f.name);
       try {
-        const res = await uploadFile(dir, f);
+        const res = await uploadFile(dir, f, prog.set);
+        prog.done();
         if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb });
         else {
           const size = await measure(res.src);
           added.push({ src: res.src, w: size?.[0] || 1200, h: size?.[1] || 900 });
         }
       } catch (e) {
-        toast?.(`${f.name}: ${e.message}`, "error");
+        prog.fail(`${f.name}: ${e.message}`);
       }
     }
     setProgress(null);
@@ -171,7 +192,7 @@ export function GalleryEditor({ coll, items, ctx }) {
     ) : by > 0 ? (
       <span className="cms-gtag" title="Moved so its row fits better (on a desktop screen)">moved {by} later</span>
     ) : null;
-  const prepareAt = (i) => (file) => prepareUpload(file, { items, index: i });
+  const prepareAt = (i) => (file, note) => prepareUpload(file, { items, index: i, note });
   const sel = items.findIndex((x) => x._k === ctx.selectedKey);
 
   return (
