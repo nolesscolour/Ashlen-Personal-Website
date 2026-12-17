@@ -9,6 +9,31 @@ const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
 // every experiment shows; tiles only become links once liveUrl is a real https:// address
 const shownExperiments = experiments;
 
+// 3 columns on desktop, 2 under 900px, 1 under 560px (same breakpoints as before)
+function useColumnCount() {
+  const pick = () => (typeof window === "undefined" ? 3 : window.innerWidth <= 560 ? 1 : window.innerWidth <= 900 ? 2 : 3);
+  const [n, setN] = useState(pick);
+  useEffect(() => {
+    const on = () => setN(pick());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return n;
+}
+
+// Reads left to right like the CMS: each image goes into whichever column is shortest so far.
+function toColumns(items, n) {
+  const cols = Array.from({ length: n }, () => []);
+  const heights = new Array(n).fill(0);
+  items.forEach((it, i) => {
+    const ratio = it.w > 0 && it.h > 0 ? it.h / it.w : 1;
+    const c = heights.indexOf(Math.min(...heights));
+    cols[c].push(i);
+    heights[c] += ratio + 0.1; // + caption and gap
+  });
+  return cols;
+}
+
 const TABS = [
   { id: "design", label: "Design" },
   { id: "experiments", label: "AI Experiments" },
@@ -22,6 +47,7 @@ export default function Gallery() {
   const tab = TABS.some((t) => t.id === fromHash) ? fromHash : "design";
   const items = tab === "photo" ? photos : designs;
 
+  const colCount = useColumnCount();
   const [lb, setLb] = useState(null);
   const close = () => setLb(null);
   const prev = () => setLb((i) => (i - 1 + items.length) % items.length);
@@ -111,35 +137,30 @@ export default function Gallery() {
           </div>
         ) : (
           <div className="masonry">
-            {items.map((it, i) => (
-              <button
-                type="button"
-                className="mitem"
-                key={`${tab}-${i}`}
-                onClick={() => setLb(i)}
-                aria-label={`Open ${it.caption || `${tab} image ${i + 1}`}`}
-              >
-                {it.src ? (
-                  <img src={it.src} alt={it.caption || ""} width={it.w} height={it.h} loading="lazy" />
-                ) : (
-                  <span
-                    style={{
-                      width: "100%",
-                      aspectRatio: `${it.w} / ${it.h}`,
-                      background: "#f1f1f1",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--mono)",
-                      fontSize: 11,
-                      color: "#aeaeae",
-                    }}
-                  >
-                    {it.caption || `${tab} ${i + 1}`}
-                  </span>
-                )}
-                {it.caption && <span className="cap">{it.caption}</span>}
-              </button>
+            {toColumns(items, colCount).map((col, c) => (
+              <div className="mcol" key={c}>
+                {col.map((i) => {
+                  const it = items[i];
+                  return (
+                    <button
+                      type="button"
+                      className="mitem"
+                      key={`${tab}-${i}`}
+                      onClick={() => setLb(i)}
+                      aria-label={`Open ${it.caption || `${tab} image ${i + 1}`}`}
+                    >
+                      {it.src ? (
+                        <img src={it.src} alt={it.caption || ""} width={it.w} height={it.h} loading="lazy" />
+                      ) : (
+                        <span className="mph" style={{ aspectRatio: `${it.w || 1} / ${it.h || 1}` }}>
+                          {it.caption || `${tab} ${i + 1}`}
+                        </span>
+                      )}
+                      {it.caption && <span className="cap">{it.caption}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             ))}
           </div>
         )}

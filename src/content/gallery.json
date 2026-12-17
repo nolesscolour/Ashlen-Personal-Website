@@ -2,8 +2,8 @@
   "designs": [
     {
       "src": "/gallery/designs/test.webp",
-      "w": 1200,
-      "h": 1500,
+      "w": 2000,
+      "h": 2000,
       "caption": "Booking UI"
     },
     {
