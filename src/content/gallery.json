@@ -75,9 +75,27 @@
   "photos": [
     {
       "src": "/gallery/photos/diksha-1.webp",
-      "w": 1600,
-      "h": 1067,
+      "w": 3952,
+      "h": 4611,
       "caption": "Diksha"
+    },
+    {
+      "src": "/gallery/photos/dsc-1088.webp",
+      "w": 2400,
+      "h": 1602,
+      "caption": "",
+      "thumb": {
+        "shape": "3:2"
+      }
+    },
+    {
+      "src": "/gallery/photos/dsc-6457.webp",
+      "w": 1602,
+      "h": 2400,
+      "caption": "Lisa",
+      "thumb": {
+        "shape": "2:3"
+      }
     },
     {
       "src": "",
