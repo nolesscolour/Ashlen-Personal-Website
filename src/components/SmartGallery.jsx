@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cropStyle, layoutRows } from "../lib/smartRows";
 
 const GAP = 16;
+const EDGE = 0.2; // share of the tile at each end where the pan is already at its limit
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Width of the element, kept up to date
@@ -29,8 +30,10 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
   const pan = (e) => {
     if (e.pointerType !== "mouse" || !t.pans || reducedMotion() || !img.current) return;
     const r = e.currentTarget.getBoundingClientRect();
-    const px = t.hiddenX > 0.01 ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : t.x;
-    const py = t.hiddenY > 0.01 ? Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) : t.y;
+    // the middle 60% of the tile covers the whole image, so the ends show before the cursor reaches the edge
+    const reach = (v) => Math.min(1, Math.max(0, (v - EDGE) / (1 - 2 * EDGE)));
+    const px = t.hiddenX > 0.01 ? reach((e.clientX - r.left) / r.width) : t.x;
+    const py = t.hiddenY > 0.01 ? reach((e.clientY - r.top) / r.height) : t.y;
     img.current.style.objectPosition = `${px * 100}% ${py * 100}%`;
     img.current.style.transformOrigin = `${px * 100}% ${py * 100}%`;
   };
