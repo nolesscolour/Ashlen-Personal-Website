@@ -81,25 +81,48 @@ export const listMedia = async (dir) => {
 export const VIDEO_UPLOADS = false;
 
 export const ALLOWED_EXT = [".png", ".webp"];
-export const ACCEPT = ".png,.webp,image/png,image/webp";
+// what the file picker offers; PNG and JPG are turned into WebP before upload (src/admin/convert.js)
+export const ACCEPT = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
 const ONLINE_MAX = 4 * 1024 * 1024;
 
-export const uploadFile = async (dir, file) => {
+// POST a file with upload progress (fetch can't report it). onProgress gets 0..1.
+const sendFile = (url, file, headers, onProgress) =>
+  new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", url);
+    x.withCredentials = true;
+    for (const [k, v] of Object.entries(headers || {})) x.setRequestHeader(k, v);
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    x.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(x.responseText || "{}");
+      } catch {
+        /* not JSON */
+      }
+      if (x.status >= 200 && x.status < 300) resolve(data);
+      else reject(Object.assign(new Error(data.error || `Upload failed (${x.status})`), { status: x.status }));
+    };
+    x.onerror = () => reject(new Error("Upload failed: network error"));
+    x.send(file);
+  });
+
+export const uploadFile = async (dir, file, onProgress) => {
   const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
-  if (!ALLOWED_EXT.includes(ext)) throw new Error("Only PNG and WebP files are supported");
+  if (!ALLOWED_EXT.includes(ext)) throw new Error("Only PNG and WebP files can be stored. JPG is converted to WebP first.");
   if (!HOSTED)
-    return fetch(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, { method: "POST", body: file }).then(json);
-  if (file.size > ONLINE_MAX) throw new Error(`${file.name} is over 4 MB. Export it as WebP, or upload it from the local CMS.`);
+    return sendFile(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, file, {}, onProgress);
+  if (file.size > ONLINE_MAX) throw new Error(`${file.name} is over 4 MB. Lower the quality or keep resizing on.`);
   const taken = Object.keys(pending)
     .filter((p) => p.startsWith(`public/${dir}/`))
     .map((p) => p.split("/").pop())
     .join(",");
-  const r = await fetch(`${H}?op=upload&dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}&taken=${encodeURIComponent(taken)}`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/octet-stream", "X-CMS": "1" },
-    body: file,
-  }).then(json);
+  const r = await sendFile(
+    `${H}?op=upload&dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}&taken=${encodeURIComponent(taken)}`,
+    file,
+    { "Content-Type": "application/octet-stream", "X-CMS": "1" },
+    onProgress
+  );
   setPending({ ...pending, [r.path]: { sha: r.sha, bytes: r.bytes } });
   return r;
 };

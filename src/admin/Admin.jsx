@@ -37,6 +37,7 @@ import Sidebar from "./ProjectList";
 import { PreviewPane } from "./Preview";
 import { MediaProvider } from "./MediaField";
 import { ThumbHost } from "./ThumbDialog";
+import { UploadHost } from "./UploadFlow";
 
 const HISTORY = 80;
 const COALESCE_MS = 1200; // a burst of typing is one undo step
@@ -844,6 +845,7 @@ export default function Admin() {
       ) : null}
 
       <ThumbHost />
+      <UploadHost />
       {panel === "golive" ? <GoLiveDialog dirty={dirty} onClose={() => setPanel(null)} onSignedOut={() => setAuthed(false)} /> : null}
 
       {panel === "preview" && project ? (

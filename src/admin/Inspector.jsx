@@ -101,7 +101,7 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
         noAlt
         value={{ src: it.src }}
         toast={toast}
-        prepare={smart ? (file) => prepareUpload(file, { items, index: i }) : undefined}
+        prepare={smart ? (file, note) => prepareUpload(file, { items, index: i, note }) : undefined}
         onChange={async (p, kind) => {
           set(p, kind);
           if (p.src && !p.w) {
