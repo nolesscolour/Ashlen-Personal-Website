@@ -315,7 +315,7 @@ footer img {
   display: block;
 }
 
-/* ---------- gallery grid (masonry via columns) ---------- */
+/* ---------- gallery tabs ---------- */
 .tabs {
   display: flex;
   gap: 18px;
@@ -337,50 +337,91 @@ footer img {
   border-color: var(--ink);
 }
 
-.masonry {
-  column-count: 3;
-  column-gap: 16px;
-}
-@media (max-width: 900px) {
-  .masonry {
-    column-count: 2;
-  }
-}
-@media (max-width: 560px) {
-  .masonry {
-    column-count: 1;
-  }
-}
-.mitem {
-  display: block;
+/* ---------- gallery: smart rows (layout worked out in src/lib/smartRows.js) ---------- */
+.sg {
   width: 100%;
+}
+.sg-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.sg-tile {
+  flex: 0 0 auto;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
   font: inherit;
   color: inherit;
   text-align: left;
-  break-inside: avoid;
-  margin-bottom: 16px;
   cursor: pointer;
 }
-.mitem .cap { display: block; }
-.tile:focus-visible,
-.mitem:focus-visible {
+.sg-tile:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
-.mitem img {
-  width: 100%;
-  height: auto;
+.sg-media {
+  position: relative;
   display: block;
+  width: 100%;
+  overflow: hidden;
   background: #f1f1f1;
 }
-.mitem .cap {
+.sg-media img,
+.sg-media video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.sg-media.pans img {
+  transition: object-position 0.35s ease-out, transform-origin 0.35s ease-out;
+}
+.sg-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: #aeaeae;
+}
+/* on phones there is no hover, so cropped tiles get a small marker instead */
+.sg-more {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: none;
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.86);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+@media (hover: none) {
+  .sg-more {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-more {
+    display: block;
+  }
+}
+.sg-tile .cap {
+  display: block;
+  margin-top: 6px;
   font-family: var(--mono);
   font-size: 12px;
   color: var(--ink-soft);
-  margin-top: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tile:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 /* ---------- gallery: sticky tabs + full-bleed grid ---------- */
@@ -434,6 +475,35 @@ footer img {
   max-height: 100%;
   object-fit: contain;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+}
+.lb-pano {
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  cursor: grab;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.lb-pano:active {
+  cursor: grabbing;
+}
+.lb-pano.wide .lb-img {
+  height: 60vh;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  box-shadow: none;
+}
+.lb-pano.tall .lb-img {
+  width: min(90vw, 900px);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  box-shadow: none;
+}
+.lb-hint {
+  color: var(--ink-soft);
+  opacity: 0.7;
 }
 .lb-ph {
   width: min(70vw, 460px);

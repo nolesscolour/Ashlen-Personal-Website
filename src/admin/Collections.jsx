@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -7,6 +7,9 @@ import { GALLERY_COLLS, htmlToParas, parasToHTML } from "./model";
 import { MediaSlot, useMedia } from "./MediaField";
 import { InlineText } from "./Canvas";
 import RichText from "./RichText";
+import SmartGallery from "../components/SmartGallery";
+import { checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
+import { prepareUpload } from "./ThumbDialog";
 
 // Editors for the Gallery tabs, the Home strip, AI Experiments and the About page.
 // ctx (from Admin): selectedKey, select, update(key, patch, kind), reorder(from, to), append(items), toast, setActiveEditor
@@ -32,22 +35,63 @@ function Sortable({ id, className, children, selected }) {
 }
 
 // ---------- drop several images at once ----------
-function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add them" }) {
+// withThumbs: each file goes through the thumbnail window first (gallery); items = the list it joins
+function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add them", withThumbs, items = [] }) {
   const { dir, refresh } = useMedia();
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState(null);
   const input = useRef(null);
 
+  const quickCheck = (file) =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve({ w: img.naturalWidth, h: img.naturalHeight });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+
   const run = async (files) => {
     const list = [...(files || [])];
     if (!list.length) return;
     const added = [];
+    let asIs = false;
     for (const [i, f] of list.entries()) {
+      let extra = null;
+      if (withThumbs) {
+        if (!asIs) {
+          setProgress(`Setting thumbnail ${i + 1} of ${list.length}…`);
+          extra = await prepareUpload(f, { items: [...items, ...added], index: items.length + added.length, remaining: list.length - i - 1 });
+          if (!extra) continue; // cancelled: this file isn't uploaded
+          if (extra.error) {
+            toast?.(extra.error, "error");
+            continue;
+          }
+          if (extra.rest) asIs = true;
+        } else {
+          const size = await quickCheck(f);
+          const block = size ? checkImage(size.w, size.h, f.size).find((c) => c.level === "block") : { msg: "couldn't be read" };
+          if (block) {
+            toast?.(`${f.name} skipped: ${block.msg}`, "error");
+            continue;
+          }
+          extra = { w: size.w, h: size.h, thumb: { shape: nearestShape(size.w, size.h), x: 0.5, y: 0.5, zoom: 1 } };
+        }
+      }
       setProgress(`Uploading ${i + 1} of ${list.length}…`);
       try {
         const res = await uploadFile(dir, f);
-        const size = await measure(res.src);
-        added.push({ src: res.src, w: size?.[0] || 1200, h: size?.[1] || 900 });
+        if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb });
+        else {
+          const size = await measure(res.src);
+          added.push({ src: res.src, w: size?.[0] || 1200, h: size?.[1] || 900 });
+        }
       } catch (e) {
         toast?.(`${f.name}: ${e.message}`, "error");
       }
@@ -92,44 +136,114 @@ function BulkAdd({ onAdd, toast, label = "Drop PNG or WebP files here to add the
 }
 
 // ---------- Gallery: Design, Photo, Home strip ----------
+// Design and Photo use smart rows: "As on site" shows exactly what the site shows, "Your order" is for dragging.
 export function GalleryEditor({ coll, items, ctx }) {
   const def = GALLERY_COLLS[coll];
   const sensors = useListSensors();
+  const smart = coll !== "craft";
+  const [mode, setMode] = useState(() => {
+    try {
+      return localStorage.getItem("cms.galleryMode") || "site";
+    } catch {
+      return "site";
+    }
+  });
+  const pick = (m) => {
+    setMode(m);
+    try {
+      localStorage.setItem("cms.galleryMode", m);
+    } catch {
+      /* private mode */
+    }
+  };
+  // the site only shows slots that have a file
+  const shown = useMemo(() => items.filter((x) => x.src), [items]);
+  const moved = useMemo(() => {
+    if (!smart) return {};
+    const m = layoutRows(shown, 1280).moved;
+    const out = {};
+    for (const [i, by] of Object.entries(m)) out[items.indexOf(shown[i])] = by;
+    return out;
+  }, [items, shown, smart]);
+  const tag = (i, by = moved[i] || 0) =>
+    items[i]?.pin && i > 0 ? (
+      <span className="cms-gtag pin">Pinned</span>
+    ) : by > 0 ? (
+      <span className="cms-gtag" title="Moved so its row fits better (on a desktop screen)">moved {by} later</span>
+    ) : null;
+  const prepareAt = (i) => (file) => prepareUpload(file, { items, index: i });
+  const sel = items.findIndex((x) => x._k === ctx.selectedKey);
+
   return (
     <div className="cms-coll">
       <header className="cms-coll-head">
         <h1>{def.label}</h1>
         <p className="cms-help">
-          {def.hint} · {items.length} image{items.length === 1 ? "" : "s"} · drag to reorder · the caption doubles as alt text
+          {def.hint} · {items.length} image{items.length === 1 ? "" : "s"} · {smart && mode === "site" ? "click an image to edit it" : "drag to reorder"} · the caption doubles as alt text
         </p>
-      </header>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({ active }) => ctx.select(active.id)} onDragEnd={({ active, over }) => over && active.id !== over.id && ctx.reorder(active.id, over.id)}>
-        <SortableContext items={items.map((x) => x._k)} strategy={rectSortingStrategy}>
-          <div className="cms-gal-grid">
-            {items.map((it, i) => (
-              <Sortable key={it._k} id={it._k} className="cms-gtile" selected={ctx.selectedKey === it._k}>
-                <MediaSlot
-                  compact
-                  value={{ src: it.src, alt: it.caption }}
-                  selected={ctx.selectedKey === it._k}
-                  toast={ctx.toast}
-                  placeholder={it.caption || `${def.label} ${i + 1}`}
-                  ratio={`${it.w || 4} / ${it.h || 3}`}
-                  imgClass="cms-gimg"
-                  phClass="cms-gph"
-                  onSrc={async (src) => {
-                    ctx.update(it._k, { src }, "op");
-                    const size = await measure(src);
-                    if (size) ctx.update(it._k, { w: size[0], h: size[1] }, "op");
-                  }}
-                />
-                <InlineText className="cms-gcap" value={it.caption} placeholder="Caption (optional)" onChange={(v) => ctx.update(it._k, { caption: v })} />
-              </Sortable>
-            ))}
+        {smart ? (
+          <div className="cms-seg cms-gal-mode" role="tablist" aria-label="Gallery view">
+            <button type="button" role="tab" aria-selected={mode === "site"} className={mode === "site" ? "on" : ""} onClick={() => pick("site")}>As on site</button>
+            <button type="button" role="tab" aria-selected={mode === "order"} className={mode === "order" ? "on" : ""} onClick={() => pick("order")}>Your order</button>
           </div>
-        </SortableContext>
-      </DndContext>
-      <BulkAdd toast={ctx.toast} onAdd={(list) => ctx.append(list)} />
+        ) : null}
+      </header>
+
+      {smart && mode === "site" ? (
+        <div className="cms-gal-site">
+          <SmartGallery
+            items={shown}
+            resolve={resolveSrc}
+            selected={shown.findIndex((x) => x._k === ctx.selectedKey)}
+            onOpen={(i) => ctx.select(shown[i]._k)}
+            labelFor={(it, i) => `Edit ${it.caption || `image ${i + 1}`}`}
+            extra={(i, by) => tag(items.indexOf(shown[i]), by)}
+          />
+          {items.length > shown.length ? (
+            <p className="cms-help">
+              {items.length - shown.length} empty slot{items.length - shown.length === 1 ? " is" : "s are"} hidden on the site. Switch to Your order to fill or delete {items.length - shown.length === 1 ? "it" : "them"}.
+            </p>
+          ) : null}
+          <p className="cms-help">Desktop width. On phones rows hold fewer images, with the same rules. Images may move up to 3 places later so rows fit; the first image and pinned ones never move.</p>
+        </div>
+      ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={({ active }) => ctx.select(active.id)} onDragEnd={({ active, over }) => over && active.id !== over.id && ctx.reorder(active.id, over.id)}>
+          <SortableContext items={items.map((x) => x._k)} strategy={rectSortingStrategy}>
+            <div className="cms-gal-grid">
+              {items.map((it, i) => {
+                const t = smart ? thumbOf(it) : null;
+                return (
+                  <Sortable key={it._k} id={it._k} className="cms-gtile" selected={ctx.selectedKey === it._k}>
+                    <div className={smart ? "cms-gcrop" : undefined} style={smart ? { aspectRatio: `${t.ratio}` } : undefined}>
+                      <MediaSlot
+                        compact
+                        value={{ src: it.src, alt: it.caption }}
+                        selected={ctx.selectedKey === it._k}
+                        toast={ctx.toast}
+                        placeholder={it.caption || `${def.label} ${i + 1}`}
+                        ratio={smart ? undefined : `${it.w || 4} / ${it.h || 3}`}
+                        imgClass="cms-gimg"
+                        phClass="cms-gph"
+                        imgStyle={smart ? cropStyle(t) : undefined}
+                        prepare={smart ? prepareAt(i) : undefined}
+                        onSrc={async (src, extra) => {
+                          if (extra) return ctx.update(it._k, { src, w: extra.w, h: extra.h, thumb: extra.thumb }, "op");
+                          ctx.update(it._k, { src }, "op");
+                          const size = await measure(src);
+                          if (size) ctx.update(it._k, { w: size[0], h: size[1] }, "op");
+                        }}
+                      />
+                      {smart ? tag(i, moved[i] || 0) : null}
+                    </div>
+                    <InlineText className="cms-gcap" value={it.caption} placeholder="Caption (optional)" onChange={(v) => ctx.update(it._k, { caption: v })} />
+                  </Sortable>
+                );
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+      <BulkAdd toast={ctx.toast} withThumbs={smart} items={items} onAdd={(list) => ctx.append(list)} />
       <button type="button" className="cms-add-btn" onClick={() => ctx.append([{}])}>
         <span aria-hidden="true">+</span> Add an empty slot
       </button>

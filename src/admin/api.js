@@ -76,6 +76,10 @@ export const listMedia = async (dir) => {
   return [...mine, ...onDev.filter((f) => !mine.some((m) => m.src === f.src))];
 };
 
+// Video: rules live in src/lib/smartRows.js (VIDEO, checkVideo). Uploads stay off until this is true
+// and the upload endpoints accept MP4.
+export const VIDEO_UPLOADS = false;
+
 export const ALLOWED_EXT = [".png", ".webp"];
 export const ACCEPT = ".png,.webp,image/png,image/webp";
 const ONLINE_MAX = 4 * 1024 * 1024;

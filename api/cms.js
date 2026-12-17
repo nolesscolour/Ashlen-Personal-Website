@@ -172,6 +172,12 @@ const validate = {
   about: (a) => a && !Array.isArray(a) && Array.isArray(a.experience),
 };
 
+// Does live (main) have code changes of its own? Commits made by Go live only copy staging's code,
+// so they don't count; anything else that touched code on main does.
+const liveOwnsCode = (back) =>
+  (back.commits || []).some((c) => !/^Go live:/.test(String(c.commit?.message || ""))) &&
+  (back.files || []).some((f) => !isContentPath(f.filename));
+
 // ---------- Go live planning: what differs between live (main) and staging (dev), item by item ----------
 const refSha = async (branch) => (await ghJSON(`/git/ref/heads/${branch}`)).object.sha;
 const treeMap = async (sha) => {
@@ -399,7 +405,7 @@ export default async function handler(req, res) {
         commits: (cmp.commits || []).map((c) => ({ sha: c.sha.slice(0, 7), message: String(c.commit.message).split("\n")[0], date: c.commit.author?.date })).reverse(),
         units: plan.units,
         codeRequired: plan.codeRequired,
-        liveHasOwnCode: (back.files || []).some((f) => !isContentPath(f.filename)),
+        liveHasOwnCode: liveOwnsCode(back),
         selectable: true,
         stagingUrl: STAGING_URL,
         liveUrl: LIVE_URL,
@@ -436,7 +442,7 @@ export default async function handler(req, res) {
 
       if (ids.has("code")) {
         const back = await ghJSON(`/compare/${devSha}...${mainSha}`);
-        if ((back.files || []).some((f) => !isContentPath(f.filename)))
+        if (liveOwnsCode(back))
           return send(res, 409, { error: "The live site has code changes that staging doesn't, so code can't be copied over automatically. Untick “Site code and design”, or merge by hand." });
       }
 

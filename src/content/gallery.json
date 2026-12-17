@@ -47,6 +47,24 @@
       "w": 1200,
       "h": 1600,
       "caption": "Brand exploration"
+    },
+    {
+      "src": "",
+      "w": 1200,
+      "h": 900,
+      "caption": ""
+    },
+    {
+      "src": "/gallery/designs/1000024136-10.webp",
+      "w": 1024,
+      "h": 1024,
+      "caption": "",
+      "thumb": {
+        "shape": "1:1",
+        "x": 0.5,
+        "y": 0.5,
+        "zoom": 1
+      }
     }
   ],
   "photos": [

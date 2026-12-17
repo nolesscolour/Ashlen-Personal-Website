@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Lightbox from "../components/Lightbox";
+import SmartGallery from "../components/SmartGallery";
 import { designs, photos } from "../data/gallery";
 import { experiments } from "../data/experiments";
 
@@ -20,7 +21,8 @@ export default function Gallery() {
   const navigate = useNavigate();
   const fromHash = (hash || "").replace("#", "");
   const tab = TABS.some((t) => t.id === fromHash) ? fromHash : "design";
-  const items = tab === "photo" ? photos : designs;
+  // empty slots (no file yet) live only in the CMS; the site shows real images
+  const items = (tab === "photo" ? photos : designs).filter((it) => it && it.src);
 
   const [lb, setLb] = useState(null);
   const close = () => setLb(null);
@@ -110,38 +112,11 @@ export default function Gallery() {
             })}
           </div>
         ) : (
-          <div className="masonry">
-            {items.map((it, i) => (
-              <button
-                type="button"
-                className="mitem"
-                key={`${tab}-${i}`}
-                onClick={() => setLb(i)}
-                aria-label={`Open ${it.caption || `${tab} image ${i + 1}`}`}
-              >
-                {it.src ? (
-                  <img src={it.src} alt={it.caption || ""} width={it.w} height={it.h} loading="lazy" />
-                ) : (
-                  <span
-                    style={{
-                      width: "100%",
-                      aspectRatio: `${it.w} / ${it.h}`,
-                      background: "#f1f1f1",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontFamily: "var(--mono)",
-                      fontSize: 11,
-                      color: "#aeaeae",
-                    }}
-                  >
-                    {it.caption || `${tab} ${i + 1}`}
-                  </span>
-                )}
-                {it.caption && <span className="cap">{it.caption}</span>}
-              </button>
-            ))}
-          </div>
+          <SmartGallery
+            items={items}
+            onOpen={setLb}
+            labelFor={(it, i) => `Open ${it.caption || `${tab} image ${i + 1}`}`}
+          />
         )}
       </div>
 

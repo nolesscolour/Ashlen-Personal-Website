@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { BLOCK_TYPES, GALLERY_COLLS, locate, slugify } from "./model";
-import { measure } from "./api";
+import { measure, resolveSrc } from "./api";
+import { askThumb, prepareUpload } from "./ThumbDialog";
+import { SHAPES, thumbOf } from "../lib/smartRows";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
 
@@ -16,7 +18,7 @@ export default function Inspector({ view, project, block, item, items, ctx, lctx
   else if (view.kind === "gallery" && view.coll === "experiments")
     body = item ? <ExperimentSettings key={item._k} x={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll="experiments" count={items.length} />;
   else if (view.kind === "gallery")
-    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll={view.coll} count={items.length} />;
+    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} /> : <CollInfo coll={view.coll} count={items.length} />;
   else if (view.kind === "about")
     body = item ? <ExperienceSettings key={item._k} e={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <AboutInfo />;
 
@@ -87,7 +89,7 @@ function AboutInfo() {
   );
 }
 
-function GalleryItemSettings({ it, items, lctx, issues, toast }) {
+function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
   const set = (patch, kind = "type") => lctx.update(it._k, patch, kind);
   const i = items.findIndex((x) => x._k === it._k);
   return (
@@ -99,14 +101,39 @@ function GalleryItemSettings({ it, items, lctx, issues, toast }) {
         noAlt
         value={{ src: it.src }}
         toast={toast}
+        prepare={smart ? (file) => prepareUpload(file, { items, index: i }) : undefined}
         onChange={async (p, kind) => {
           set(p, kind);
-          if (p.src) {
+          if (p.src && !p.w) {
             const size = await measure(p.src);
             if (size) set({ w: size[0], h: size[1] }, "op");
           }
         }}
       />
+      {smart ? (
+        <div className="cms-thumb-ins">
+          <div className="cms-ins-k">Thumbnail</div>
+          <div className="cms-row">
+            <span className="cms-mono">{thumbOf(it).shape}{thumbOf(it).zoom > 1 ? ` · ${thumbOf(it).zoom.toFixed(1)}×` : ""}</span>
+            <button
+              type="button"
+              className="cms-btn sm"
+              disabled={!it.src}
+              onClick={async () => {
+                const r = await askThumb({ src: resolveSrc(it.src), w: it.w, h: it.h, initial: it.thumb, items, index: i, name: it.src.split("/").pop() });
+                if (r) set({ thumb: r.thumb }, "op");
+              }}
+            >
+              Change thumbnail
+            </button>
+          </div>
+          <label className="cms-check">
+            <input type="checkbox" checked={i === 0 || !!it.pin} disabled={i === 0} onChange={(e) => set({ pin: e.target.checked || undefined }, "op")} />
+            <span>Keep in place{i === 0 ? " (the first image always stays first)" : ""}</span>
+          </label>
+          <p className="cms-help">Shapes run from {SHAPES[0]} to {SHAPES[SHAPES.length - 1]}. Unpinned images can move up to 3 places later on the site so rows fit.</p>
+        </div>
+      ) : null}
       <Area label="Caption" help="Shown under the image and used as its alt text" value={it.caption} onChange={(v) => set({ caption: v })} />
       <div className="cms-pair2">
         <Field label="Width" value={String(it.w ?? "")} onChange={(v) => set({ w: Number(v.replace(/\D/g, "")) || 0 })} />

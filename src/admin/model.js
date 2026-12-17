@@ -328,8 +328,11 @@ export const lintOthers = (doc) => {
   const out = [];
   for (const [coll, def] of Object.entries(GALLERY_COLLS)) {
     if (coll === "experiments") continue;
-    for (const it of doc.gallery?.[coll] || [])
+    for (const it of doc.gallery?.[coll] || []) {
       if (emIn(it)) out.push({ level: "error", msg: `Em dash in ${def.label} caption`, key: it._k, view: { kind: "gallery", coll } });
+      if (it.src && it.w > 0 && it.h > 0 && Math.min(it.w, it.h) < 800)
+        out.push({ level: "warn", msg: `“${it.caption || it.src.split("/").pop()}” is ${it.w}×${it.h}px, under the 800px minimum, so it will look soft`, key: it._k, view: { kind: "gallery", coll } });
+    }
   }
   for (const x of doc.experiments || []) {
     if (emIn(x)) out.push({ level: "error", msg: `Em dash in “${x.title}”`, key: x._k, view: { kind: "gallery", coll: "experiments" } });

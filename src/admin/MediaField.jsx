@@ -20,17 +20,24 @@ export function MediaProvider({ dir, children }) {
 
 export const useMedia = () => useContext(MediaCtx);
 
-// Upload one file into public/work/<slug>/ and hand back its src.
-export function useUploader(onDone, toast) {
+// Upload one file into public/<dir>/ and hand back its src.
+// prepare(file), if given, runs first (the gallery's thumbnail window): null cancels, anything else is passed on to onDone.
+export function useUploader(onDone, toast, prepare) {
   const { dir, refresh } = useMedia();
   const [busy, setBusy] = useState(false);
   const upload = async (file) => {
     if (!file) return;
+    let extra;
+    if (prepare) {
+      extra = await prepare(file);
+      if (!extra) return;
+      if (extra.error) return toast?.(extra.error, "error");
+    }
     setBusy(true);
     try {
       const res = await uploadFile(dir, file);
       await refresh();
-      onDone(res.src);
+      onDone(res.src, extra);
       if (res.name !== file.name) toast?.(`Saved as ${res.name}`);
     } catch (e) {
       toast?.(e.message, "error");
@@ -64,12 +71,12 @@ export function useFileInfo(src) {
 }
 
 // ---------- on the canvas: the image itself, drop to upload ----------
-export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, imgClass = "proj-img", phClass = "proj-ph", compact }) {
+export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, imgClass = "proj-img", phClass = "proj-ph", compact, prepare, imgStyle }) {
   const src = value?.src || "";
   const [over, setOver] = useState(false);
   const [missing, setMissing] = useState(false);
   const input = useRef(null);
-  const { upload, busy } = useUploader(onSrc, toast);
+  const { upload, busy } = useUploader(onSrc, toast, prepare);
   const { bytes } = useFileInfo(src);
 
   useEffect(() => setMissing(false), [src]);
@@ -91,7 +98,7 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, i
       }}
     >
       {src && !missing ? (
-        <img src={resolveSrc(src)} alt={value?.alt || ""} className={imgClass} onError={() => setMissing(true)} />
+        <img src={resolveSrc(src)} alt={value?.alt || ""} className={imgClass} style={imgStyle} onError={() => setMissing(true)} />
       ) : (
         <div className={phClass} style={ratio ? { aspectRatio: ratio } : undefined}>
           {busy ? "Uploading…" : missing ? `File not found: ${src}` : value?.alt || placeholder || "image"}
@@ -121,12 +128,12 @@ export function MediaSlot({ value, onSrc, selected, toast, placeholder, ratio, i
 }
 
 // ---------- in the inspector: file facts, pick existing, remove, alt ----------
-export function MediaControls({ label, value, onChange, toast, noAlt }) {
+export function MediaControls({ label, value, onChange, toast, noAlt, prepare }) {
   const { files } = useMedia();
   const src = value?.src || "";
   const alt = value?.alt || "";
   const input = useRef(null);
-  const { upload, busy } = useUploader((s) => onChange({ src: s }, "op"), toast);
+  const { upload, busy } = useUploader((s, extra) => onChange({ src: s, ...(extra || {}) }, "op"), toast, prepare);
   const { bytes, name } = useFileInfo(src);
   const [dims, setDims] = useState(null);
 
