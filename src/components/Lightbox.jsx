@@ -53,23 +53,8 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
 
   const dragX = useRef(null);
   const THRESHOLD = 50;
-  const scroller = useRef(null);
-  const grab = useRef(null);
 
-  const cur0 = open ? items[index] : null;
-  const ratio = cur0 && cur0.w > 0 && cur0.h > 0 ? cur0.w / cur0.h : 1;
-  // very wide or very tall images open at a readable size and scroll instead of shrinking to a sliver
-  const pano = cur0?.type === "video" ? null : ratio > 3 ? "wide" : ratio < 1 / 3 ? "tall" : null;
-
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) {
-      el.scrollLeft = 0;
-      el.scrollTop = 0;
-    }
-  }, [index]);
-
-  const startDrag = (x) => { if (!pano) dragX.current = x; };
+  const startDrag = (x) => { dragX.current = x; };
   const endDrag = (x) => {
     if (dragX.current === null) return;
     const dx = x - dragX.current;
@@ -99,26 +84,6 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
       >
         {cur.src && cur.type === "video" ? (
           <video className="lb-img" src={cur.src} poster={cur.poster || undefined} controls autoPlay muted loop playsInline />
-        ) : cur.src && pano ? (
-          <div
-            ref={scroller}
-            className={`lb-pano ${pano}`}
-            onPointerDown={(e) => {
-              if (e.pointerType !== "mouse") return;
-              grab.current = { x: e.clientX, y: e.clientY, l: e.currentTarget.scrollLeft, t: e.currentTarget.scrollTop };
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerMove={(e) => {
-              const g = grab.current;
-              if (!g) return;
-              e.currentTarget.scrollLeft = g.l - (e.clientX - g.x);
-              e.currentTarget.scrollTop = g.t - (e.clientY - g.y);
-            }}
-            onPointerUp={() => { grab.current = null; }}
-            onPointerCancel={() => { grab.current = null; }}
-          >
-            <img className="lb-img" src={cur.src} alt={cur.caption || ""} draggable={false} />
-          </div>
         ) : cur.src ? (
           <img className="lb-img" src={cur.src} alt={cur.caption || ""} />
         ) : (
@@ -132,12 +97,7 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
           onClick={(e) => { e.stopPropagation(); onPrev(); }}
           aria-label="Previous"
         >‹</button>
-        {cur.caption || pano ? (
-          <span className="lb-bar-cap">
-            {cur.caption}
-            {pano ? <span className="lb-hint">{pano === "wide" ? " · drag ↔" : " · drag ↕"}</span> : null}
-          </span>
-        ) : null}
+        {cur.caption && <span className="lb-bar-cap">{cur.caption}</span>}
         <button
           className="lb-arrow"
           onClick={(e) => { e.stopPropagation(); onNext(); }}
