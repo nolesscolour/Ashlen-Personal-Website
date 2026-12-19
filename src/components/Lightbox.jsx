@@ -4,11 +4,11 @@ import { useEffect, useCallback, useLayoutEffect, useRef, useState } from "react
 // index: current index (number) or null when closed
 // onClose, onPrev, onNext: handlers
 //
-// Images: Fit (how it opens), 100% (real pixels) and 200%, plus full screen.
+// Images: Fit (how it opens) and 100% (real pixels), plus full screen.
 // Zoomed in, drag (or scroll) to move around. Double-click switches Fit / 100% at the point you clicked.
 // Keys: + and − zoom, 0 back to Fit, F full screen. Videos get full screen only.
 
-const LEVELS = ["fit", 1, 2];
+const LEVELS = ["fit", 1];
 const canFull = () => typeof document !== "undefined" && !!document.fullscreenEnabled;
 
 export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
@@ -198,7 +198,7 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
   return (
     <div ref={root} className={`lb${full ? " full" : ""}`} onClick={close} role="dialog" aria-modal="true" aria-label="Image viewer">
       <div className="lb-tools" onClick={(e) => e.stopPropagation()}>
-        {!isVideo && cur.src ? (
+        {!isVideo && cur.src && fitScale < 0.999 ? (
           <div className="lb-zoom" role="group" aria-label="Zoom">
             {LEVELS.map((l) => (
               <button
@@ -206,8 +206,6 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
                 type="button"
                 className={zoom === l ? "on" : ""}
                 aria-pressed={zoom === l}
-                disabled={l === 1 && fitScale >= 0.999}
-                title={l === 1 && fitScale >= 0.999 ? "Already showing every pixel" : undefined}
                 onClick={() => setLevel(l)}
               >
                 {levelLabel(l)}
