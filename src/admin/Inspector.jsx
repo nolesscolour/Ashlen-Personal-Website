@@ -3,6 +3,7 @@ import { BLOCK_TYPES, GALLERY_COLLS, locate, slugify } from "./model";
 import { measure, resolveSrc } from "./api";
 import { askThumb, prepareUpload } from "./ThumbDialog";
 import BgPicker from "./BgPicker";
+import { MIN_SIDE, SIZES } from "../lib/featureLayout";
 import { SHAPES, thumbOf } from "../lib/smartRows";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
@@ -130,6 +131,29 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg }) 
                 Choose what shows
               </button>
             ) : null}
+          </div>
+          <div className="cms-size">
+            <div className="cms-ins-k">Size on the page</div>
+            <div className="cms-seg cms-seg-wrap" role="radiogroup" aria-label="Size on the page">
+              {SIZES.map((z) => (
+                <button key={z.value || "auto"} type="button" role="radio" aria-checked={(it.size || "") === z.value} className={(it.size || "") === z.value ? "on" : ""} onClick={() => set({ size: z.value || undefined, side: z.value === "l" || z.value === "xl" ? it.side : undefined }, "op")}>
+                  {z.label}
+                </button>
+              ))}
+            </div>
+            {it.size === "l" || it.size === "xl" ? (
+              <div className="cms-seg" role="radiogroup" aria-label="Side">
+                <button type="button" role="radio" aria-checked={it.side !== "right"} className={it.side !== "right" ? "on" : ""} onClick={() => set({ side: undefined }, "op")}>On the left</button>
+                <button type="button" role="radio" aria-checked={it.side === "right"} className={it.side === "right" ? "on" : ""} onClick={() => set({ side: "right" }, "op")}>On the right</button>
+              </div>
+            ) : null}
+            <p className="cms-help">
+              {it.size === "full"
+                ? "Takes a whole row on its own. Very tall images stop at 900px high and sit centred."
+                : it.size
+                  ? `The images after it stack on the other side. Nothing beside it gets narrower than ${MIN_SIDE}px; if that can't work it shows full width instead. Phones show it full width.`
+                  : "Sits in the normal rows."}
+            </p>
           </div>
           <BgPicker value={it.bg || ""} inherit={collBg} onChange={(v) => set({ bg: v || undefined }, "op")} />
           <label className="cms-check">

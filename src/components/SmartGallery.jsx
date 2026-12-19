@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { cropStyle, layoutRows } from "../lib/smartRows";
+import { cropStyle } from "../lib/smartRows";
+import { layoutGallery } from "../lib/featureLayout";
 
 const GAP = 16;
 const EDGE = 0.2; // share of the tile at each end where the pan is already at its limit
@@ -87,28 +88,46 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
 export default function SmartGallery({ items, onOpen, resolve = (s) => s, extra, selected, labelFor }) {
   const box = useRef(null);
   const width = useWidth(box);
-  const { rows, moved } = useMemo(() => layoutRows(items, width, { gap: GAP }), [items, width]);
+  const { blocks, moved } = useMemo(() => layoutGallery(items, width, { gap: GAP }), [items, width]);
+  const tile = (t) => {
+    const it = items[t.index] || {};
+    return (
+      <Tile
+        key={t.index}
+        it={it}
+        tile={t}
+        src={it.src ? resolve(it.src) : ""}
+        onOpen={() => onOpen?.(t.index)}
+        label={labelFor ? labelFor(it, t.index) : `Open ${it.caption || `image ${t.index + 1}`}`}
+        extra={extra ? extra(t.index, moved[t.index] || 0) : null}
+        selected={selected === t.index}
+      />
+    );
+  };
   return (
     <div className="sg" ref={box}>
-      {rows.map((row, r) => (
-        <div className={`sg-row${row.last ? " last" : ""}`} key={r}>
-          {row.tiles.map((tile) => {
-            const it = items[tile.index] || {};
-            return (
-              <Tile
-                key={tile.index}
-                it={it}
-                tile={tile}
-                src={it.src ? resolve(it.src) : ""}
-                onOpen={() => onOpen?.(tile.index)}
-                label={labelFor ? labelFor(it, tile.index) : `Open ${it.caption || `image ${tile.index + 1}`}`}
-                extra={extra ? extra(tile.index, moved[tile.index] || 0) : null}
-                selected={selected === tile.index}
-              />
-            );
-          })}
-        </div>
-      ))}
+      {blocks.map((b, n) =>
+        b.type === "row" ? (
+          <div className={`sg-row${b.row.last ? " last" : ""}`} key={n}>
+            {b.row.tiles.map(tile)}
+          </div>
+        ) : b.type === "full" ? (
+          <div className="sg-row sg-full" key={n}>
+            {tile(b.tile)}
+          </div>
+        ) : (
+          <div className={`sg-feature${b.side === "right" ? " right" : ""}`} key={n}>
+            {tile(b.big)}
+            <div className="sg-stack" style={{ width: b.colW }}>
+              {b.rows.map((r, k) => (
+                <div className="sg-srow" key={k}>
+                  {r.map(tile)}
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      )}
     </div>
   );
 }

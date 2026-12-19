@@ -8,8 +8,9 @@ import { MediaSlot, useMedia } from "./MediaField";
 import { InlineText } from "./Canvas";
 import RichText from "./RichText";
 import SmartGallery from "../components/SmartGallery";
-import { bgOf, checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
+import { bgOf, checkImage, cropStyle, nearestShape, thumbOf } from "../lib/smartRows";
 import BgPicker from "./BgPicker";
+import { layoutGallery } from "../lib/featureLayout";
 import { prepareUpload } from "./ThumbDialog";
 import { toWebp } from "./convert";
 import { askConvert, showProgress } from "./UploadFlow";
@@ -183,13 +184,16 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg }) {
   const shownBg = useMemo(() => shown.map((it) => ({ ...it, bg: bgOf(it, collBg) })), [shown, collBg]);
   const moved = useMemo(() => {
     if (!smart) return {};
-    const m = layoutRows(shown, 1280).moved;
+    const m = layoutGallery(shown, 1280).moved;
     const out = {};
     for (const [i, by] of Object.entries(m)) out[items.indexOf(shown[i])] = by;
     return out;
   }, [items, shown, smart]);
+  const sizeName = { l: "Large", xl: "Extra large", full: "Full width" };
   const tag = (i, by = moved[i] || 0) =>
-    items[i]?.pin && i > 0 ? (
+    sizeName[items[i]?.size] ? (
+      <span className="cms-gtag size">{sizeName[items[i].size]}</span>
+    ) : items[i]?.pin && i > 0 ? (
       <span className="cms-gtag pin">Pinned</span>
     ) : by > 0 ? (
       <span className="cms-gtag" title="Moved so its row fits better (on a desktop screen)">moved {by} later</span>

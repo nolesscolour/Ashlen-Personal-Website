@@ -6,7 +6,11 @@
 export const HOSTED = !import.meta.env.DEV || import.meta.env.VITE_CMS_MODE === "hosted";
 
 // staging = the dev branch's Vercel address; Publish lands there first
-export const STAGING_URL = "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
+// on a test branch's link, "Staging" points at that test link instead
+export const STAGING_URL =
+  typeof window !== "undefined" && /-git-(?!dev-)[a-z0-9-]+-nolesscolours-projects\.vercel\.app$/.test(window.location.host)
+    ? window.location.origin
+    : "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
 
 const json = async (res) => {
   const data = await res.json().catch(() => ({}));
