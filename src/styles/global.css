@@ -362,6 +362,29 @@ footer img {
   gap: 16px;
   margin-bottom: 22px;
 }
+/* a big image with smaller ones stacked beside it (src/lib/featureLayout.js) */
+.sg-full {
+  justify-content: center;
+}
+.sg-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.sg-feature.right {
+  flex-direction: row-reverse;
+}
+.sg-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 0 0 auto;
+}
+.sg-srow {
+  display: flex;
+  gap: 16px;
+}
 .sg-tile {
   flex: 0 0 auto;
   min-width: 0;

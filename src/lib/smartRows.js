@@ -73,7 +73,7 @@ export const rowSettings = (width) =>
     : { target: clamp(width / 3.3, 200, 460), maxPerRow: 5 };
 
 // Best way to split a fixed order into rows. Returns { cost, breaks }.
-function partition(ratios, width, gap, target, maxPerRow) {
+function partition(ratios, width, gap, target, maxPerRow, lastFree = true) {
   const n = ratios.length;
   const best = new Array(n + 1).fill(Infinity);
   const from = new Array(n + 1).fill(0);
@@ -85,7 +85,8 @@ function partition(ratios, width, gap, target, maxPerRow) {
       const count = j - i;
       const h = (width - gap * (count - 1)) / sum;
       let cost;
-      if (j === n && h > target) {
+      // the final row isn't stretched when nothing follows it, or when stretching would make it much too tall
+      if (j === n && h > target && (lastFree || h > target * 1.25)) {
         // last row: never stretched; a slightly emptier row costs a little
         cost = 0.15 * (1 - (sum * target + gap * (count - 1)) / width);
       } else {
@@ -105,7 +106,8 @@ function partition(ratios, width, gap, target, maxPerRow) {
 
 // items: gallery items in your order. Returns rows of { height, last, tiles: [{ index, width, height, thumb }] }
 // plus moved: { [index]: places moved later (+) or earlier (-) }
-export function layoutRows(items, width, { gap = 16 } = {}) {
+// lastFree: the final row keeps normal size instead of stretching (off when more content follows it)
+export function layoutRows(items, width, { gap = 16, lastFree = true } = {}) {
   const list = Array.isArray(items) ? items : [];
   if (!list.length || !(width > 0)) return { rows: [], moved: {}, order: [] };
   const { target, maxPerRow } = rowSettings(width);
@@ -113,7 +115,7 @@ export function layoutRows(items, width, { gap = 16 } = {}) {
   const fixed = list.map((it, i) => i === 0 || !!it?.pin);
 
   let order = list.map((_, i) => i);
-  const cost = (o) => partition(o.map((i) => thumbs[i].ratio), width, gap, target, maxPerRow).cost;
+  const cost = (o) => partition(o.map((i) => thumbs[i].ratio), width, gap, target, maxPerRow, lastFree).cost;
   let current = cost(order);
 
   // move single images later while it clearly helps
@@ -143,16 +145,17 @@ export function layoutRows(items, width, { gap = 16 } = {}) {
     current -= bestGain;
   }
 
-  const { breaks } = partition(order.map((i) => thumbs[i].ratio), width, gap, target, maxPerRow);
+  const { breaks } = partition(order.map((i) => thumbs[i].ratio), width, gap, target, maxPerRow, lastFree);
   const rows = breaks.map(([a, b], r) => {
     const idx = order.slice(a, b);
     const sum = idx.reduce((s, i) => s + thumbs[i].ratio, 0);
     const last = r === breaks.length - 1;
     let height = (width - gap * (idx.length - 1)) / sum;
-    if (last && height > target) height = target;
+    const free = last && height > target && (lastFree || height > target * 1.25);
+    if (free) height = target;
     return {
       height,
-      last,
+      last: free,
       tiles: idx.map((i) => ({ index: i, width: thumbs[i].ratio * height, height, thumb: thumbs[i] })),
     };
   });

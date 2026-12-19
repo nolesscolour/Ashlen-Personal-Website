@@ -2788,3 +2788,15 @@ html.cms-admin section {
   background: var(--ink);
   color: var(--paper);
 }
+/* ---------- image size on the page ---------- */
+.cms-size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cms-seg-wrap {
+  flex-wrap: wrap;
+}
+.cms-gtag.size {
+  color: var(--ink);
+}

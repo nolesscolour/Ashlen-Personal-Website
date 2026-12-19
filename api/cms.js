@@ -25,8 +25,11 @@ import crypto from "node:crypto";
 
 const API = process.env.GITHUB_API || "https://api.github.com";
 const REPO = process.env.GITHUB_REPO || "nolesscolour/Ashlen-Personal-Website";
-const BRANCH = process.env.CMS_BRANCH || "dev";
 const LIVE = process.env.CMS_LIVE_BRANCH || "main";
+// A test branch (any branch other than dev and main) saves to itself, so trying things there never touches staging.
+const REF = process.env.VERCEL_GIT_COMMIT_REF || "";
+const TEST = !!REF && REF !== "dev" && REF !== LIVE;
+const BRANCH = TEST ? REF : process.env.CMS_BRANCH || "dev";
 const STAGING_URL = process.env.CMS_STAGING_URL || "https://ashlen-personal-website-git-dev-nolesscolours-projects.vercel.app";
 const LIVE_URL = process.env.CMS_LIVE_URL || "https://ashlendesign.vercel.app";
 // content the CMS manages; anything else in a diff is code or design
@@ -407,6 +410,9 @@ export default async function handler(req, res) {
       }
       return send(res, 200, { ok: true, sha: newCommit.sha.slice(0, 7), baseSha: newCommit.sha });
     }
+
+    if ((op === "compare" || op === "golive") && TEST)
+      return send(res, 403, { error: `Go live is switched off on the test link (${REF}). Nothing here can reach the live site.` });
 
     if (op === "compare" && req.method === "GET") {
       const [devSha, mainSha] = await Promise.all([headSha(), refSha(LIVE)]);
