@@ -313,5 +313,8 @@
       "h": 900,
       "caption": "UI 07"
     }
-  ]
+  ],
+  "bg": {
+    "designs": "#ffffff"
+  }
 }
