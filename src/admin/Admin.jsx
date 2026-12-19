@@ -180,6 +180,38 @@ export default function Admin() {
   );
   const dirty = dirtyNames.size > 0;
 
+  // which items in the side panel have unpublished edits: "project:<key>", "order", "designs", "photos",
+  // "craft", "experiments", "about"
+  const changed = useMemo(() => {
+    const out = new Set();
+    if (!doc) return out;
+    const was = {};
+    for (const n of dirtyNames) {
+      try {
+        was[n] = JSON.parse(saved[n] || "null");
+      } catch {
+        was[n] = null;
+      }
+    }
+    const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    if (was.projects !== undefined) {
+      const before = Array.isArray(was.projects) ? was.projects : [];
+      for (const p of doc.projects || []) {
+        const old = before.find((x) => x.slug === p.slug);
+        if (!old || !same(stripKeys(p), old)) out.add(`project:${p._k}`);
+      }
+      const now = (doc.projects || []).map((p) => p.slug).filter((sl) => before.some((x) => x.slug === sl));
+      const then = before.map((p) => p.slug).filter((sl) => now.includes(sl));
+      if (now.join() !== then.join() || before.length > (doc.projects || []).length) out.add("order");
+    }
+    if (was.gallery !== undefined)
+      for (const c of ["designs", "photos", "craft"])
+        if (!same(stripKeys(doc.gallery?.[c]), was.gallery?.[c]) || !same(doc.gallery?.bg?.[c], was.gallery?.bg?.[c])) out.add(c);
+    if (was.experiments !== undefined) out.add("experiments");
+    if (was.about !== undefined) out.add("about");
+    return out;
+  }, [doc, saved, dirtyNames]);
+
   // ---------- change + history (outside React state so StrictMode can't double-record) ----------
   const live = useRef(null);
   live.current = doc;
@@ -667,7 +699,7 @@ export default function Admin() {
         view={view}
         onView={setView}
         counts={counts}
-        dirtyNames={dirtyNames}
+        changed={changed}
         onReorder={(from, to) => commit((d) => ({ ...d, projects: listReorder(d.projects, from, to) }))}
         onAdd={() => {
           const p = newProject(projects);
@@ -726,7 +758,22 @@ export default function Admin() {
             </div>
           ) : view.kind === "gallery" ? (
             <div className="cms-page wide">
-              <GalleryEditor coll={view.coll} items={doc.gallery[view.coll]} ctx={lctx} />
+              <GalleryEditor
+                coll={view.coll}
+                items={doc.gallery[view.coll]}
+                ctx={lctx}
+                collBg={doc.gallery?.bg?.[view.coll] || ""}
+                setCollBg={(v) =>
+                  commit((d) => {
+                    const bg = { ...(d.gallery?.bg || {}) };
+                    if (v) bg[view.coll] = v;
+                    else delete bg[view.coll];
+                    const gallery = { ...d.gallery, bg };
+                    if (!Object.keys(bg).length) delete gallery.bg;
+                    return { ...d, gallery };
+                  }, "op")
+                }
+              />
             </div>
           ) : view.kind === "about" ? (
             <div className="cms-page">
@@ -746,6 +793,7 @@ export default function Admin() {
             items={items}
             ctx={ctx}
             lctx={lctx}
+            galleryBg={doc?.gallery?.bg || {}}
             toast={toast}
             blockIssues={sel ? issuesByKey.get(sel) || [] : []}
             itemIssues={sel ? issuesByKey.get(sel) || [] : []}

@@ -80,9 +80,9 @@ export const listMedia = async (dir) => {
 // and the upload endpoints accept MP4.
 export const VIDEO_UPLOADS = false;
 
-export const ALLOWED_EXT = [".png", ".webp"];
+export const ALLOWED_EXT = [".png", ".webp", ".gif"];
 // what the file picker offers; PNG and JPG are turned into WebP before upload (src/admin/convert.js)
-export const ACCEPT = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
+export const ACCEPT = ".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif";
 const ONLINE_MAX = 4 * 1024 * 1024;
 
 // POST a file with upload progress (fetch can't report it). onProgress gets 0..1.
@@ -109,7 +109,7 @@ const sendFile = (url, file, headers, onProgress) =>
 
 export const uploadFile = async (dir, file, onProgress) => {
   const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
-  if (!ALLOWED_EXT.includes(ext)) throw new Error("Only PNG and WebP files can be stored. JPG is converted to WebP first.");
+  if (!ALLOWED_EXT.includes(ext)) throw new Error("Only PNG, WebP and GIF files can be stored. JPG is converted to WebP first.");
   if (!HOSTED)
     return sendFile(`/__cms/upload?dir=${encodeURIComponent(dir)}&name=${encodeURIComponent(file.name)}`, file, {}, onProgress);
   if (file.size > ONLINE_MAX) throw new Error(`${file.name} is over 4 MB. Lower the quality or keep resizing on.`);

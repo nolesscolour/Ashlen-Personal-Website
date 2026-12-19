@@ -12,13 +12,14 @@ export const kindOf = (file) => {
   if (t === "image/webp" || n.endsWith(".webp")) return "WebP";
   if (t === "image/png" || n.endsWith(".png")) return "PNG";
   if (t === "image/jpeg" || /\.jpe?g$/.test(n)) return "JPG";
+  if (t === "image/gif" || n.endsWith(".gif")) return "GIF";
   return null;
 };
 
 // Decoded image, kept open while the upload window adjusts quality. Call close() when done.
 export async function decodeFile(file) {
   const kind = kindOf(file);
-  if (!kind) throw new Error(`${file.name}: only PNG, JPG and WebP images can be uploaded`);
+  if (!kind) throw new Error(`${file.name}: only PNG, JPG, WebP and GIF images can be uploaded`);
   let img;
   if (typeof createImageBitmap === "function") {
     try {
@@ -52,26 +53,38 @@ export const targetSize = (w, h, resize) => {
   return { cw: Math.round(w * scale), ch: Math.round(h * scale), scale };
 };
 
-// { blob, cw, ch, ok } where ok is false if this browser can't make WebP (Safari returns PNG instead)
-export async function encodeWebp(dec, { quality = DEFAULT_QUALITY, resize = true } = {}) {
-  const { cw, ch } = targetSize(dec.w, dec.h, resize);
+// Draw the image resized and turned by rotate (0, 90, 180, 270 degrees clockwise)
+export function drawTo(dec, { resize = true, rotate = 0 } = {}) {
+  const { cw: dw, ch: dh } = targetSize(dec.w, dec.h, resize);
+  const turned = rotate % 180 !== 0;
   const canvas = document.createElement("canvas");
-  canvas.width = cw;
-  canvas.height = ch;
+  canvas.width = turned ? dh : dw;
+  canvas.height = turned ? dw : dh;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(dec.img, 0, 0, cw, ch);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((rotate * Math.PI) / 180);
+  ctx.drawImage(dec.img, -dw / 2, -dh / 2, dw, dh);
+  return canvas;
+}
+
+// { blob, cw, ch, ok } where ok is false if this browser can't make WebP (Safari returns PNG instead)
+export async function encodeWebp(dec, { quality = DEFAULT_QUALITY, resize = true, rotate = 0 } = {}) {
+  const canvas = drawTo(dec, { resize, rotate });
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", quality / 100));
-  return { blob, cw, ch, ok: !!blob && blob.type === "image/webp" };
+  return { blob, cw: canvas.width, ch: canvas.height, ok: !!blob && blob.type === "image/webp" };
 }
 
 export const webpName = (name) => name.replace(/\.[^.]+$/, "") + ".webp";
 
-export const convertNote = (kind, before, after, w, h, cw, ch) =>
-  `Converted ${kind} ${fmtBytes(before)} → WebP ${fmtBytes(after)}${cw !== w || ch !== h ? `, resized from ${w}×${h} to ${cw}×${ch}` : ""}`;
+export const convertNote = (kind, before, after, w, h, cw, ch, rotate = 0) => {
+  const sameSize = (cw === w && ch === h) || (cw === h && ch === w);
+  return `Converted ${kind} ${fmtBytes(before)} → WebP ${fmtBytes(after)}${sameSize ? "" : `, resized to ${cw}×${ch}`}${rotate ? `, turned ${rotate}°` : ""}`;
+};
 
 // Without the window: used for "the same settings for the rest". Returns { file, note }.
 export async function toWebp(file, { quality = DEFAULT_QUALITY, resize = true } = {}) {
+  if (kindOf(file) === "GIF") return { file, note: "GIF uploaded as it is, so the animation stays" };
   const dec = await decodeFile(file);
   try {
     const { blob, cw, ch, ok } = await encodeWebp(dec, { quality, resize });

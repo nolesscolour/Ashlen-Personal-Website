@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Lightbox from "../components/Lightbox";
 import SmartGallery from "../components/SmartGallery";
-import { designs, photos } from "../data/gallery";
+import { designs, photos, galleryBg } from "../data/gallery";
+import { bgOf } from "../lib/smartRows";
 import { experiments } from "../data/experiments";
 
 const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
@@ -22,7 +23,11 @@ export default function Gallery() {
   const fromHash = (hash || "").replace("#", "");
   const tab = TABS.some((t) => t.id === fromHash) ? fromHash : "design";
   // empty slots (no file yet) live only in the CMS; the site shows real images
-  const items = (tab === "photo" ? photos : designs).filter((it) => it && it.src);
+  const coll = tab === "photo" ? "photos" : "designs";
+  const items = useMemo(
+    () => (tab === "photo" ? photos : designs).filter((it) => it && it.src).map((it) => ({ ...it, bg: bgOf(it, galleryBg[coll]) })),
+    [tab, coll]
+  );
 
   const [lb, setLb] = useState(null);
   const close = () => setLb(null);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RULES, SHAPES, checkImage, cropStyle, layoutRows, nearestShape, standardShape, thumbOf } from "../lib/smartRows";
+import { RULES, SHAPES, bgOf, checkImage, cropStyle, layoutRows, nearestShape, standardShape, thumbOf } from "../lib/smartRows";
+import BgPicker from "./BgPicker";
 import { resolveSrc } from "./api";
 
 // The "Set thumbnail" window. It opens before an image is uploaded (Cancel means nothing is uploaded),
@@ -13,22 +14,39 @@ export const askThumb = (opts) =>
     open({ ...opts, resolve });
   });
 
+// Does the image have see-through parts? (checked on a small copy)
+const seeThrough = (img) => {
+  try {
+    const k = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true;
+  } catch {
+    /* unreadable: assume solid */
+  }
+  return false;
+};
+
 // Reads a picked file's size without uploading it
 const readLocal = (file) =>
   new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
-    img.onload = () => resolve({ url, w: img.naturalWidth, h: img.naturalHeight });
+    img.onload = () => resolve({ url, w: img.naturalWidth, h: img.naturalHeight, alpha: seeThrough(img) });
     img.onerror = () => resolve({ url, w: 0, h: 0 });
     img.src = url;
   });
 
 // For an upload: show the window, return { w, h, thumb } or null. items/index say where it will sit.
-export async function prepareUpload(file, { items = [], index = items.length, remaining = 0, note = null } = {}) {
-  const { url, w, h } = await readLocal(file);
+export async function prepareUpload(file, { items = [], index = items.length, remaining = 0, note = null, collBg = "" } = {}) {
+  const { url, w, h, alpha } = await readLocal(file);
   try {
     if (!w || !h) return { error: `${file.name} couldn't be read as an image` };
-    return await askThumb({ src: url, local: true, w, h, bytes: file.size, name: file.name, items, index, remaining, note });
+    return await askThumb({ src: url, local: true, w, h, bytes: file.size, name: file.name, items, index, remaining, note, alpha, collBg });
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -58,7 +76,7 @@ function RowPreview({ items, index, me }) {
           const mine = t.index === at;
           const src = mine ? me.src : it.src ? resolveSrc(it.src) : "";
           return (
-            <span key={t.index} className={`cms-thumb-row-tile${mine ? " mine" : ""}`} style={{ width: `${t.width * k * 100}%` }}>
+            <span key={t.index} className={`cms-thumb-row-tile${mine ? " mine" : ""}`} style={{ width: `${t.width * k * 100}%`, background: mine ? me.bg : undefined }}>
               {src ? <img src={src} alt="" style={cropStyle(t.thumb)} /> : <span className="cms-thumb-row-ph" />}
             </span>
           );
@@ -72,7 +90,9 @@ function RowPreview({ items, index, me }) {
 }
 
 function Dialog({ req, onDone }) {
-  const { src, w, h, bytes, name, local, items = [], index = 0, remaining = 0, note } = req;
+  const { src, w, h, bytes, name, local, items = [], index = 0, remaining = 0, note, alpha, collBg = "" } = req;
+  const [bg, setBg] = useState(req.bg || "");
+  const shownBg = bgOf({ bg }, collBg);
   const start = req.initial || {};
   const [shape, setShape] = useState(SHAPES.includes(start.shape) ? start.shape : nearestShape(w, h));
   const [x, setX] = useState(typeof start.x === "number" ? start.x : 0.5);
@@ -86,7 +106,7 @@ function Dialog({ req, onDone }) {
   const t = thumbOf({ src, w, h, thumb });
   const checks = checkImage(w, h, local ? bytes || 0 : 0).filter((c) => local || !/MB/.test(c.msg));
   const blocked = local && checks.some((c) => c.level === "block");
-  const me = useMemo(() => ({ src, w, h, thumb, caption: "" }), [src, w, h, shape, x, y]); // eslint-disable-line react-hooks/exhaustive-deps
+  const me = useMemo(() => ({ src, w, h, thumb, caption: "", bg: shownBg }), [src, w, h, shape, x, y, shownBg]); // eslint-disable-line react-hooks/exhaustive-deps
   const nat = nearestShape(w, h);
 
   // box size: fit the shape inside 420 x 380
@@ -156,7 +176,7 @@ function Dialog({ req, onDone }) {
             <div
               ref={box}
               className={`cms-thumb-crop${t.hiddenX > 0.005 || t.hiddenY > 0.005 ? " movable" : ""}`}
-              style={{ width: bw, aspectRatio: `${r}` }}
+              style={{ width: bw, aspectRatio: `${r}`, background: shownBg }}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
@@ -170,6 +190,12 @@ function Dialog({ req, onDone }) {
             {note ? <p className="cms-help cms-ok">{note}</p> : null}
             <div className="cms-ins-k">In the gallery</div>
             <RowPreview items={items} index={index} me={me} />
+            {alpha || req.bg ? (
+              <>
+                {alpha ? <p className="cms-help">This image has see-through parts. Pick what shows behind them.</p> : null}
+                <BgPicker value={bg} inherit={collBg} onChange={setBg} />
+              </>
+            ) : null}
             {checks.length ? (
               <ul className="cms-thumb-checks">
                 {checks.map((c, i) => (
@@ -188,11 +214,11 @@ function Dialog({ req, onDone }) {
             {local ? "Cancel, don't upload" : "Cancel"}
           </button>
           {remaining > 0 ? (
-            <button type="button" className="cms-btn ghost" disabled={blocked} onClick={() => onDone({ w, h, thumb, rest: true })}>
+            <button type="button" className="cms-btn ghost" disabled={blocked} onClick={() => onDone({ w, h, thumb, rest: true, ...(bg ? { bg } : {}) })}>
               Add this and the other {remaining} as they are
             </button>
           ) : null}
-          <button type="button" className="cms-btn primary" disabled={blocked} onClick={() => onDone({ w, h, thumb })}>
+          <button type="button" className="cms-btn primary" disabled={blocked} onClick={() => onDone({ w, h, thumb, ...(bg ? { bg } : {}) })}>
             {local ? "Add" : "Save"}
           </button>
         </div>

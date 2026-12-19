@@ -360,7 +360,7 @@ export const describeChanges = (before, after) => {
     if (!titles.length && !removed.length) out.push("project order");
   }
   for (const [k, label] of [["designs", "Gallery: Design"], ["photos", "Gallery: Photo"], ["craft", "Home strip"]])
-    if (JSON.stringify(b.gallery?.[k]) !== JSON.stringify(a.gallery?.[k])) out.push(label);
+    if (JSON.stringify(b.gallery?.[k]) !== JSON.stringify(a.gallery?.[k]) || JSON.stringify(b.gallery?.bg?.[k]) !== JSON.stringify(a.gallery?.bg?.[k])) out.push(label);
   if (JSON.stringify(b.experiments) !== JSON.stringify(a.experiments)) out.push("AI Experiments");
   if (JSON.stringify(b.about) !== JSON.stringify(a.about)) out.push("About page");
   return out;

@@ -51,7 +51,7 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
       onPointerLeave={reset}
       aria-label={label}
     >
-      <span className={`sg-media${t.pans ? " pans" : ""}`} style={{ height: tile.height }}>
+      <span className={`sg-media${t.pans ? " pans" : ""}`} style={{ height: tile.height, background: it.bg || undefined }}>
         {src && !broken && it.type === "video" ? (
           <video
             src={src}

@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { BLOCK_TYPES, GALLERY_COLLS, locate, slugify } from "./model";
 import { measure, resolveSrc } from "./api";
 import { askThumb, prepareUpload } from "./ThumbDialog";
+import BgPicker from "./BgPicker";
 import { SHAPES, thumbOf } from "../lib/smartRows";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
 
 // Right panel. Shows settings for whatever is selected, or for the page when nothing is.
-export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide }) {
+export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide, galleryBg = {} }) {
   let body = null;
   if (view.kind === "project" && project)
     body = block ? (
@@ -18,7 +19,7 @@ export default function Inspector({ view, project, block, item, items, ctx, lctx
   else if (view.kind === "gallery" && view.coll === "experiments")
     body = item ? <ExperimentSettings key={item._k} x={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll="experiments" count={items.length} />;
   else if (view.kind === "gallery")
-    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} /> : <CollInfo coll={view.coll} count={items.length} />;
+    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} collBg={galleryBg[view.coll] || ""} /> : <CollInfo coll={view.coll} count={items.length} />;
   else if (view.kind === "about")
     body = item ? <ExperienceSettings key={item._k} e={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <AboutInfo />;
 
@@ -89,7 +90,7 @@ function AboutInfo() {
   );
 }
 
-function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
+function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg }) {
   const set = (patch, kind = "type") => lctx.update(it._k, patch, kind);
   const i = items.findIndex((x) => x._k === it._k);
   return (
@@ -101,7 +102,7 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
         noAlt
         value={{ src: it.src }}
         toast={toast}
-        prepare={smart ? (file, note) => prepareUpload(file, { items, index: i, note }) : undefined}
+        prepare={smart ? (file, note) => prepareUpload(file, { items, index: i, note, collBg }) : undefined}
         onChange={async (p, kind) => {
           set(p, kind);
           if (p.src && !p.w) {
@@ -122,7 +123,7 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
                 type="button"
                 className="cms-btn sm"
                 onClick={async () => {
-                  const r = await askThumb({ src: resolveSrc(it.src), w: it.w, h: it.h, initial: it.thumb, items, index: i, name: it.src.split("/").pop() });
+                  const r = await askThumb({ src: resolveSrc(it.src), w: it.w, h: it.h, initial: it.thumb, items, index: i, name: it.src.split("/").pop(), collBg, bg: it.bg });
                   if (r) set({ thumb: r.thumb }, "op");
                 }}
               >
@@ -130,6 +131,7 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart }) {
               </button>
             ) : null}
           </div>
+          <BgPicker value={it.bg || ""} inherit={collBg} onChange={(v) => set({ bg: v || undefined }, "op")} />
           <label className="cms-check">
             <input type="checkbox" checked={i === 0 || !!it.pin} disabled={i === 0} onChange={(e) => set({ pin: e.target.checked || undefined }, "op")} />
             <span>Keep in place{i === 0 ? " (the first image always stays first)" : ""}</span>
