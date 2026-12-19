@@ -68,7 +68,8 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
     if (!canFull()) return;
     if (document.fullscreenElement) document.exitFullscreen?.();
     else if (isVideo && videoRef.current?.requestFullscreen) videoRef.current.requestFullscreen();
-    else root.current?.requestFullscreen?.();
+    // the whole page goes full screen (not just the viewer) so the site's own cursor, which lives outside it, still shows
+    else document.documentElement.requestFullscreen?.();
   }, [isVideo]);
   const close = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen?.();
