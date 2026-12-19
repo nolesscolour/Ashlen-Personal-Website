@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { fmtBytes } from "./api";
-import { DEFAULT_QUALITY, ONLINE_MAX, convertNote, decodeFile, encodeWebp, targetSize, webpName } from "./convert";
+import { DEFAULT_QUALITY, ONLINE_MAX, convertNote, decodeFile, drawTo, encodeWebp, kindOf, targetSize, webpName } from "./convert";
+
+const HEAVY = 1.5 * 1024 * 1024;
 
 // Every upload goes through here:
 //   askConvert(file)  -> the Quality window: original vs WebP side by side, quality slider, sizes.
@@ -37,6 +39,9 @@ function ConvertDialog({ req, onDone }) {
   const [busy, setBusy] = useState(true);
   const [split, setSplit] = useState(0.5);
   const [actual, setActual] = useState(false);
+  const [rot, setRot] = useState(0); // degrees clockwise, baked into the uploaded file
+  const [origView, setOrigView] = useState(null); // the original, turned the same way, for comparing
+  const gif = kindOf(file) === "GIF";
   const origUrl = useRef(null);
   const stage = useRef(null);
   const dragging = useRef(false);
@@ -58,10 +63,11 @@ function ConvertDialog({ req, onDone }) {
   // re-encode when quality or resize changes (short pause so the slider stays smooth)
   useEffect(() => {
     if (!dec) return;
+    if (gif) return setBusy(false);
     let live = true;
     setBusy(true);
     const t = setTimeout(async () => {
-      const r = await encodeWebp(dec, { quality, resize });
+      const r = await encodeWebp(dec, { quality, resize, rotate: rot });
       if (!live) return;
       setOut((prev) => {
         if (prev?.url) URL.revokeObjectURL(prev.url);
@@ -73,7 +79,23 @@ function ConvertDialog({ req, onDone }) {
       live = false;
       clearTimeout(t);
     };
-  }, [dec, quality, resize]);
+  }, [dec, quality, resize, rot, gif]);
+
+  // when turned, compare against the original turned the same way (lossless PNG at the same size)
+  useEffect(() => {
+    if (!dec || gif || !rot) return setOrigView(null);
+    let live = true;
+    drawTo(dec, { resize, rotate: rot }).toBlob((b) => {
+      if (!live || !b) return;
+      setOrigView((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(b);
+      });
+    }, "image/png");
+    return () => {
+      live = false;
+    };
+  }, [dec, rot, resize, gif]);
   useEffect(() => () => out?.url && URL.revokeObjectURL(out.url), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -92,14 +114,55 @@ function ConvertDialog({ req, onDone }) {
 
   const canResize = dec && targetSize(dec.w, dec.h, true).scale < 1;
   const tooBig = out?.blob && out.blob.size > ONLINE_MAX;
-  const origOk = dec && dec.kind !== "JPG" && file.size <= ONLINE_MAX;
+  const origOk = dec && dec.kind !== "JPG" && file.size <= ONLINE_MAX && rot === 0;
   const saved = out?.blob ? Math.round((1 - out.blob.size / file.size) * 100) : 0;
   const size = out ? { w: out.cw, h: out.ch } : dec ? { w: dec.w, h: dec.h } : null;
+  const shownRatio = size ? `${size.w} / ${size.h}` : "1";
 
   const finish = (rest) => {
     const f = new File([out.blob], webpName(file.name), { type: "image/webp", lastModified: Date.now() });
-    onDone({ file: f, note: convertNote(dec.kind, file.size, f.size, dec.w, dec.h, out.cw, out.ch), rest: rest ? { quality, resize } : null });
+    onDone({ file: f, note: convertNote(dec.kind, file.size, f.size, dec.w, dec.h, out.cw, out.ch, rot), rest: rest ? { quality, resize } : null });
   };
+  const turn = (d) => setRot((r) => (r + d + 360) % 360);
+
+  if (gif) {
+    const block = file.size > ONLINE_MAX;
+    return (
+      <div className="cms-modal" role="dialog" aria-label="Upload a GIF" onMouseDown={(e) => e.target === e.currentTarget && onDone(null)}>
+        <div className="cms-modal-box cms-conv-box">
+          <div className="cms-modal-head">
+            <h2>
+              Upload <span className="cms-steps">GIF</span>
+            </h2>
+            <button type="button" className="cms-icon" aria-label="Close" onClick={() => onDone(null)}>✕</button>
+          </div>
+          <p className="cms-help">
+            <span className="cms-mono">{file.name}</span> GIFs upload exactly as they are. Converting one here would keep only the first frame and lose the animation.
+          </p>
+          <div className="cms-conv-stage gif">
+            <img src={origUrl.current} alt="" draggable={false} />
+          </div>
+          <div className="cms-conv-sizes">
+            <span>
+              GIF <b>{fmtBytes(file.size)}</b>
+              {dec ? ` · ${dec.w}×${dec.h}` : ""}
+            </span>
+          </div>
+          {block ? (
+            <p className="cms-callout error">Over the 4 MB upload limit. Export it smaller or shorter.</p>
+          ) : file.size > HEAVY ? (
+            <p className="cms-callout warn">Heavy for a GIF. Visitors download all of it, so under 1.5 MB loads noticeably faster.</p>
+          ) : null}
+          <div className="cms-modal-foot">
+            <button type="button" className="cms-btn ghost" onClick={() => onDone(null)}>Cancel, don't upload</button>
+            <button type="button" className="cms-btn primary" disabled={block} onClick={() => onDone({ file, note: "GIF uploaded as it is, so the animation stays", rest: null })}>
+              Upload GIF
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cms-modal" role="dialog" aria-label="Upload: quality" onMouseDown={(e) => e.target === e.currentTarget && onDone(null)}>
@@ -131,8 +194,8 @@ function ConvertDialog({ req, onDone }) {
               onPointerLeave={() => (dragging.current = false)}
             >
               {dec && size ? (
-                <div className="cms-conv-content" style={actual ? { width: size.w, height: size.h } : { aspectRatio: `${dec.w} / ${dec.h}` }}>
-                  <img src={origUrl.current} alt="Original" draggable={false} />
+                <div className="cms-conv-content" style={actual ? { width: size.w, height: size.h } : { aspectRatio: shownRatio }}>
+                  {rot && !origView ? null : <img src={rot ? origView : origUrl.current} alt="Original" draggable={false} />}
                   {out?.url ? <img src={out.url} alt="WebP" draggable={false} style={{ clipPath: `inset(0 0 0 ${split * 100}%)` }} /> : null}
                   <span className="cms-conv-line" style={{ left: `${split * 100}%` }} />
                 </div>
@@ -151,6 +214,11 @@ function ConvertDialog({ req, onDone }) {
                 <span className="cms-mono">{quality}%</span>
               </label>
               <div className="cms-row">
+                <div className="cms-rotate" role="group" aria-label="Turn the image">
+                  <button type="button" className="cms-btn sm" onClick={() => turn(-90)} title="Turn left 90°">↺</button>
+                  <button type="button" className="cms-btn sm" onClick={() => turn(90)} title="Turn right 90°">↻</button>
+                  <span className="cms-mono">{rot ? `${rot}°` : "Upright"}</span>
+                </div>
                 <label className="cms-check">
                   <input type="checkbox" checked={resize} disabled={!canResize} onChange={(e) => setResize(e.target.checked)} />
                   <span>Resize to 2400px on the long edge{canResize ? "" : " (already smaller)"}</span>

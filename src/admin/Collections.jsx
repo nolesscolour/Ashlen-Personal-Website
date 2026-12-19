@@ -8,7 +8,8 @@ import { MediaSlot, useMedia } from "./MediaField";
 import { InlineText } from "./Canvas";
 import RichText from "./RichText";
 import SmartGallery from "../components/SmartGallery";
-import { checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
+import { bgOf, checkImage, cropStyle, layoutRows, nearestShape, thumbOf } from "../lib/smartRows";
+import BgPicker from "./BgPicker";
 import { prepareUpload } from "./ThumbDialog";
 import { toWebp } from "./convert";
 import { askConvert, showProgress } from "./UploadFlow";
@@ -38,7 +39,7 @@ function Sortable({ id, className, children, selected }) {
 
 // ---------- drop several images at once ----------
 // withThumbs: each file goes through the thumbnail window first (gallery); items = the list it joins
-function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and JPG are saved as WebP)", withThumbs, items = [] }) {
+function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and JPG are saved as WebP, GIFs stay GIFs)", withThumbs, items = [], collBg }) {
   const { dir, refresh } = useMedia();
   const [over, setOver] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -86,7 +87,7 @@ function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and 
       if (withThumbs) {
         if (!asIs) {
           setProgress(`Setting thumbnail ${i + 1} of ${list.length}…`);
-          extra = await prepareUpload(f, { items: [...items, ...added], index: items.length + added.length, remaining: list.length - i - 1, note });
+          extra = await prepareUpload(f, { items: [...items, ...added], index: items.length + added.length, remaining: list.length - i - 1, note, collBg });
           if (!extra) continue; // cancelled: this file isn't uploaded
           if (extra.error) {
             toast?.(extra.error, "error");
@@ -108,7 +109,7 @@ function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and 
       try {
         const res = await uploadFile(dir, f, prog.set);
         prog.done();
-        if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb });
+        if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}) });
         else {
           const size = await measure(res.src);
           added.push({ src: res.src, w: size?.[0] || 1200, h: size?.[1] || 900 });
@@ -158,7 +159,7 @@ function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and 
 
 // ---------- Gallery: Design, Photo, Home strip ----------
 // Design and Photo use smart rows: "As on site" shows exactly what the site shows, "Your order" is for dragging.
-export function GalleryEditor({ coll, items, ctx }) {
+export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg }) {
   const def = GALLERY_COLLS[coll];
   const sensors = useListSensors();
   const smart = coll !== "craft";
@@ -179,6 +180,7 @@ export function GalleryEditor({ coll, items, ctx }) {
   };
   // the site only shows slots that have a file
   const shown = useMemo(() => items.filter((x) => x.src), [items]);
+  const shownBg = useMemo(() => shown.map((it) => ({ ...it, bg: bgOf(it, collBg) })), [shown, collBg]);
   const moved = useMemo(() => {
     if (!smart) return {};
     const m = layoutRows(shown, 1280).moved;
@@ -192,7 +194,7 @@ export function GalleryEditor({ coll, items, ctx }) {
     ) : by > 0 ? (
       <span className="cms-gtag" title="Moved so its row fits better (on a desktop screen)">moved {by} later</span>
     ) : null;
-  const prepareAt = (i) => (file, note) => prepareUpload(file, { items, index: i, note });
+  const prepareAt = (i) => (file, note) => prepareUpload(file, { items, index: i, note, collBg });
   const sel = items.findIndex((x) => x._k === ctx.selectedKey);
 
   return (
@@ -202,6 +204,11 @@ export function GalleryEditor({ coll, items, ctx }) {
         <p className="cms-help">
           {def.hint} · {items.length} image{items.length === 1 ? "" : "s"} · {smart && mode === "site" ? "click an image to edit it" : "drag to reorder"} · the caption doubles as alt text
         </p>
+        {smart ? (
+          <div className="cms-gal-bg">
+            <BgPicker label="Default background" value={collBg || "#f1f1f1"} onChange={(v) => setCollBg?.(v === "#f1f1f1" ? "" : v)} />
+          </div>
+        ) : null}
         {smart ? (
           <div className="cms-seg cms-gal-mode" role="tablist" aria-label="Gallery view">
             <button type="button" role="tab" aria-selected={mode === "site"} className={mode === "site" ? "on" : ""} onClick={() => pick("site")}>As on site</button>
@@ -213,7 +220,7 @@ export function GalleryEditor({ coll, items, ctx }) {
       {smart && mode === "site" ? (
         <div className="cms-gal-site">
           <SmartGallery
-            items={shown}
+            items={shownBg}
             resolve={resolveSrc}
             selected={shown.findIndex((x) => x._k === ctx.selectedKey)}
             onOpen={(i) => ctx.select(shown[i]._k)}
@@ -235,7 +242,7 @@ export function GalleryEditor({ coll, items, ctx }) {
                 const t = smart ? thumbOf(it) : null;
                 return (
                   <Sortable key={it._k} id={it._k} className="cms-gtile" selected={ctx.selectedKey === it._k}>
-                    <div className={smart ? "cms-gcrop" : undefined} style={smart ? { aspectRatio: `${t.ratio}` } : undefined}>
+                    <div className={smart ? "cms-gcrop" : undefined} style={smart ? { aspectRatio: `${t.ratio}`, background: bgOf(it, collBg) } : undefined}>
                       <MediaSlot
                         compact
                         value={{ src: it.src, alt: it.caption }}
@@ -248,7 +255,7 @@ export function GalleryEditor({ coll, items, ctx }) {
                         imgStyle={smart ? cropStyle(t) : undefined}
                         prepare={smart ? prepareAt(i) : undefined}
                         onSrc={async (src, extra) => {
-                          if (extra) return ctx.update(it._k, { src, w: extra.w, h: extra.h, thumb: extra.thumb }, "op");
+                          if (extra) return ctx.update(it._k, { src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}) }, "op");
                           ctx.update(it._k, { src }, "op");
                           const size = await measure(src);
                           if (size) ctx.update(it._k, { w: size[0], h: size[1] }, "op");
@@ -264,7 +271,7 @@ export function GalleryEditor({ coll, items, ctx }) {
           </SortableContext>
         </DndContext>
       )}
-      <BulkAdd toast={ctx.toast} withThumbs={smart} items={items} onAdd={(list) => ctx.append(list)} />
+      <BulkAdd toast={ctx.toast} withThumbs={smart} items={items} collBg={collBg} onAdd={(list) => ctx.append(list)} />
       <button type="button" className="cms-add-btn" onClick={() => ctx.append([{}])}>
         <span aria-hidden="true">+</span> Add an empty slot
       </button>

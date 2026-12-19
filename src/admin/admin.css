@@ -403,16 +403,6 @@ html.cms-admin section {
   text-overflow: ellipsis;
   color: var(--ink-soft);
 }
-.cms-proj-divider {
-  margin: 8px 4px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--line);
-  font-family: var(--mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--ink-soft);
-}
 .cms-projects .cms-btn.full {
   width: 100%;
   margin-top: 10px;
@@ -1114,14 +1104,6 @@ html.cms-admin section {
   align-items: center;
   gap: 8px;
   padding: 0 6px;
-}
-.cms-col-sub {
-  text-transform: none;
-  letter-spacing: 0;
-  color: #b3b3b0;
-}
-.cms-col-k2 {
-  margin-top: 12px;
 }
 .cms-unsaved-dot {
   width: 6px;
@@ -2326,4 +2308,175 @@ html.cms-admin section {
   border-radius: 99px;
   background: var(--ink);
   transition: width 0.2s ease;
+}
+
+.cms-rotate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cms-rotate .cms-btn {
+  min-width: 34px;
+  font-size: 15px;
+}
+.cms-conv-stage.gif {
+  cursor: default !important;
+}
+.cms-conv-stage.gif img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* ---------- side panel: sections in the site's menu order ---------- */
+.cms-sec {
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 6px 10px 6px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer !important;
+}
+.cms-sec:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.cms-sec .cms-nav-count {
+  margin-left: auto;
+}
+.cms-sec .cms-unsaved-dot + .cms-nav-count {
+  margin-left: 8px;
+}
+.cms-sec-chev {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+  font-size: 13px;
+  transition: transform 0.15s ease;
+}
+.cms-sec-chev.open {
+  transform: rotate(90deg);
+}
+.cms-group + .cms-group {
+  margin-top: 14px !important;
+}
+.cms-nav {
+  gap: 8px;
+  padding: 8px 10px 8px 26px !important;
+}
+.cms-nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cms-nav .cms-nav-count,
+.cms-proj .cms-star {
+  flex: 0 0 22px;
+  text-align: right;
+}
+.cms-nav .cms-unsaved-dot,
+.cms-proj .cms-unsaved-dot {
+  margin-left: 0;
+  flex: 0 0 6px;
+}
+.cms-proj {
+  position: relative;
+  gap: 8px !important;
+  padding: 0 10px 0 26px !important;
+}
+.cms-proj .cms-handle {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+}
+.cms-proj-main {
+  padding: 8px 0 !important;
+}
+.cms-star {
+  font-size: 11px;
+  color: #b3b3b0;
+}
+.cms-proj.active .cms-star {
+  color: #8f8f8f;
+}
+.cms-side-add {
+  padding-left: 26px !important;
+}
+.cms-side-note {
+  margin: 0 0 4px;
+  padding: 4px 10px 6px 26px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.cms-side-note span {
+  color: #b3b3b0;
+}
+.cms-signout {
+  margin-top: 22px !important;
+}
+
+/* ---------- background colour picker ---------- */
+.cms-bg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cms-bg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cms-bg-sw {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: repeating-conic-gradient(#e6e6e6 0% 25%, #fff 0% 50%) 50% / 10px 10px;
+  cursor: pointer !important;
+  overflow: hidden;
+}
+.cms-bg-sw.on {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.cms-bg-custom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+.cms-bg-custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.cms-bg-inherit {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-size: 12px;
+  cursor: pointer !important;
+}
+.cms-bg-inherit.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.cms-gal-bg {
+  margin-top: 14px;
+  max-width: 420px;
 }

@@ -205,3 +205,18 @@ export function checkVideo(w, h, bytes) {
   if (bytes > VIDEO.maxBytes) out.push({ level: "block", msg: `${(bytes / 1048576).toFixed(1)} MB is over the 4 MB limit for video.` });
   return out;
 }
+
+// ---------- background behind an image (shows through transparent parts) ----------
+// Each collection has a default (gallery.bg.<coll>), each image can override it (item.bg).
+// "none" means no colour: the page shows through.
+export const BG_DEFAULT = "#f1f1f1";
+export const BG_PRESETS = [
+  { value: "none", label: "None" },
+  { value: "#ffffff", label: "White" },
+  { value: "#f1f1f1", label: "Light grey" },
+  { value: "#111111", label: "Black" },
+];
+export const bgOf = (it, collDefault) => {
+  const v = (it && it.bg) || collDefault || BG_DEFAULT;
+  return v === "none" ? "transparent" : v;
+};

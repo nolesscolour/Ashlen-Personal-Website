@@ -4,7 +4,7 @@
 //   GET  /__cms/content                -> { projects, gallery, experiments, about } from src/content/*.json
 //   PUT  /__cms/content/<name>         <- one of those, validated, written atomically
 //   GET  /__cms/media?dir=d            -> image files in public/<d>/
-//   POST /__cms/upload?dir=d&name=y    <- raw PNG or WebP bytes, saved to public/<d>/y
+//   POST /__cms/upload?dir=d&name=y    <- raw PNG, WebP or GIF bytes, saved to public/<d>/y
 //   GET  /__cms/git                    -> branch, what content changed, whether dev is behind GitHub
 //   POST /__cms/publish                <- commits ONLY src/content + images, pushes to origin dev
 //   GET  /__cms/compare                -> what GitHub's dev has that GitHub's main doesn't
@@ -70,7 +70,8 @@ const changedTitles = async (root) => {
       if (!titles.length && !removed.length) out.push("project order");
     } else if (name === "gallery") {
       for (const k of Object.keys(NAMES.gallery))
-        if (JSON.stringify(before?.[k]) !== JSON.stringify(now?.[k])) out.push(NAMES.gallery[k]);
+        if (JSON.stringify(before?.[k]) !== JSON.stringify(now?.[k]) || JSON.stringify(before?.bg?.[k]) !== JSON.stringify(now?.bg?.[k]))
+          out.push(NAMES.gallery[k]);
     } else if (name === "experiments") out.push("AI Experiments");
     else if (name === "about") out.push("About page");
   }
@@ -102,6 +103,7 @@ const MAX_UPLOAD = 25 * 1024 * 1024; // 25 MB
 const ALLOWED = {
   ".png": (b) => b.length > 8 && b[0] === 0x89 && b.toString("ascii", 1, 4) === "PNG",
   ".webp": (b) => b.length > 12 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP",
+  ".gif": (b) => b.length > 6 && /^GIF8[79]a$/.test(b.toString("ascii", 0, 6)),
 };
 
 const send = (res, status, data) => {
@@ -235,7 +237,7 @@ export default function cmsPlugin() {
             const d = dirOf();
             if (!d) return send(res, 400, { error: "Invalid folder" });
             const { base, ext } = cleanName(url.searchParams.get("name"));
-            if (!ALLOWED[ext]) return send(res, 415, { error: "Only PNG and WebP files are supported" });
+            if (!ALLOWED[ext]) return send(res, 415, { error: "Only PNG, WebP and GIF files are supported" });
             const buf = await readBody(req, MAX_UPLOAD);
             if (!ALLOWED[ext](buf))
               return send(res, 415, { error: `This file isn't a real ${ext.slice(1).toUpperCase()} (renamed file?)` });

@@ -14,7 +14,7 @@
 //   POST logout
 //   GET  content                     { content: {projects, gallery, experiments, about}, baseSha }
 //   GET  media&dir=gallery/photos    files already on dev in public/<dir>
-//   POST upload&dir=..&name=..       raw PNG/WebP body; stored as a git blob, nothing committed yet
+//   POST upload&dir=..&name=..       raw PNG/WebP/GIF body; stored as a git blob, nothing committed yet
 //   GET  blob&sha=..                 an uploaded-but-unpublished image, for previews
 //   GET  file&path=public/..         an image as it is on dev (may not be live yet)
 //   POST publish {files, blobs, message, baseSha}   one commit on dev
@@ -41,10 +41,11 @@ const FILES = {
   about: "src/content/about.json",
 };
 const DIR_RE = /^(work\/[a-z0-9]+(?:-[a-z0-9]+)*|gallery\/(?:designs|photos|craft|experiments)|about)$/;
-const PATH_RE = /^public\/(work\/[a-z0-9]+(?:-[a-z0-9]+)*|gallery\/(?:designs|photos|craft|experiments)|about)\/[a-z0-9][a-z0-9-]*\.(png|webp)$/;
+const PATH_RE = /^public\/(work\/[a-z0-9]+(?:-[a-z0-9]+)*|gallery\/(?:designs|photos|craft|experiments)|about)\/[a-z0-9][a-z0-9-]*\.(png|webp|gif)$/;
 const MAGIC = {
   png: (b) => b.length > 8 && b[0] === 0x89 && b.toString("ascii", 1, 4) === "PNG",
   webp: (b) => b.length > 12 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP",
+  gif: (b) => b.length > 6 && /^GIF8[79]a$/.test(b.toString("ascii", 0, 6)),
 };
 const MAX_UPLOAD = 4 * 1024 * 1024; // Vercel caps a request at about 4.5 MB
 
@@ -196,7 +197,7 @@ const jsonAt = async (path, ref) => {
   }
 };
 const sameJSON = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-const IMG_RE = /\/(?:work|gallery|about)\/[a-z0-9/-]+\.(?:png|webp)/g;
+const IMG_RE = /\/(?:work|gallery|about)\/[a-z0-9/-]+\.(?:png|webp|gif)/g;
 const imagesIn = (v, devTree, mainTree) =>
   [...new Set((JSON.stringify(v ?? "").match(IMG_RE) || []).map((src) => `public${src}`))].filter((p) => devTree[p] && devTree[p] !== mainTree[p]);
 
@@ -223,7 +224,8 @@ async function livePlan(mainSha, devSha) {
   if (common(mp, dp).join() !== common(dp, mp).join()) unit({ id: "order", file: "projects", label: "Project order", group: "Work", status: "changed", value: null });
 
   for (const [k, label] of [["designs", "Design"], ["photos", "Photo"], ["craft", "Home craft strip"]])
-    if (!sameJSON(main.gallery?.[k], dev.gallery?.[k])) unit({ id: `gallery:${k}`, file: "gallery", label, group: "Gallery", status: "changed", value: dev.gallery?.[k] });
+    if (!sameJSON(main.gallery?.[k], dev.gallery?.[k]) || !sameJSON(main.gallery?.bg?.[k], dev.gallery?.bg?.[k]))
+      unit({ id: `gallery:${k}`, file: "gallery", label, group: "Gallery", status: "changed", value: dev.gallery?.[k] });
   if (!sameJSON(main.experiments, dev.experiments)) unit({ id: "experiments", file: "experiments", label: "AI Experiments", group: "Gallery", status: "changed", value: dev.experiments });
   if (!sameJSON(main.about, dev.about)) unit({ id: "about", file: "about", label: "Bio and experience", group: "About", status: "changed", value: dev.about });
 
@@ -262,7 +264,16 @@ function applyUnits(name, liveVal, stagingVal, ids) {
   }
   if (name === "gallery") {
     const out = { ...liveVal };
-    for (const k of ["designs", "photos", "craft"]) if (ids.has(`gallery:${k}`)) out[k] = stagingVal?.[k] || [];
+    for (const k of ["designs", "photos", "craft"])
+      if (ids.has(`gallery:${k}`)) {
+        out[k] = stagingVal?.[k] || [];
+        // the collection's background colour goes with it
+        const bg = { ...(liveVal.bg || {}) };
+        if (stagingVal?.bg?.[k]) bg[k] = stagingVal.bg[k];
+        else delete bg[k];
+        if (Object.keys(bg).length) out.bg = bg;
+        else delete out.bg;
+      }
     return out;
   }
   return stagingVal; // experiments, about: one item each
@@ -312,7 +323,7 @@ export default async function handler(req, res) {
       if (!DIR_RE.test(dir)) return send(res, 400, { error: "Invalid folder" });
       const list = await fileAt(`public/${dir}`, BRANCH);
       const files = (Array.isArray(list) ? list : [])
-        .filter((f) => f.type === "file" && /\.(png|webp)$/i.test(f.name))
+        .filter((f) => f.type === "file" && /\.(png|webp|gif)$/i.test(f.name))
         .map((f) => ({ name: f.name, src: `/${dir}/${f.name}`, bytes: f.size }));
       return send(res, 200, files);
     }
@@ -321,7 +332,7 @@ export default async function handler(req, res) {
       const dir = url.searchParams.get("dir") || "";
       if (!DIR_RE.test(dir)) return send(res, 400, { error: "Invalid folder" });
       const { base, ext } = cleanName(url.searchParams.get("name"));
-      if (!MAGIC[ext]) return send(res, 415, { error: "Only PNG and WebP files are supported" });
+      if (!MAGIC[ext]) return send(res, 415, { error: "Only PNG, WebP and GIF files are supported" });
       const buf = await readRaw(req, MAX_UPLOAD);
       if (!MAGIC[ext](buf)) return send(res, 415, { error: `This file isn't a real ${ext.toUpperCase()} (renamed file?)` });
       // never overwrite: pick a free name against what's on dev and what this draft already uploaded
@@ -347,7 +358,7 @@ export default async function handler(req, res) {
       const blob = await ghJSON(`/git/blobs/${sha}`);
       const buf = Buffer.from(blob.content, "base64");
       res.statusCode = 200;
-      res.setHeader("Content-Type", MAGIC.png(buf) ? "image/png" : MAGIC.webp(buf) ? "image/webp" : "application/octet-stream");
+      res.setHeader("Content-Type", MAGIC.png(buf) ? "image/png" : MAGIC.webp(buf) ? "image/webp" : MAGIC.gif(buf) ? "image/gif" : "application/octet-stream");
       res.setHeader("Cache-Control", "private, max-age=86400, immutable"); // a blob id never changes
       res.setHeader("Content-Length", buf.length);
       return res.end(buf);
