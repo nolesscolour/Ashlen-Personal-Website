@@ -481,9 +481,17 @@ html.cms-admin section {
   outline: none;
   border-radius: 4px;
 }
+/* the tint reaches 10px past the text on every side; the last paragraph's gap moves outside the
+   editor so the tint doesn't hang 24px below the text (same spacing on the page as before) */
 .cms-prose:focus {
-  box-shadow: 0 0 0 6px rgba(31, 90, 61, 0.05);
-  background: rgba(31, 90, 61, 0.03);
+  box-shadow: 0 0 0 10px rgba(31, 90, 61, 0.035);
+  background: rgba(31, 90, 61, 0.035);
+}
+.cms-prose.proj-rich > :last-child {
+  margin-bottom: 0;
+}
+.cms-prose.proj-rich {
+  margin-bottom: calc(24px * var(--t-body-k, 1));
 }
 .cms-prose:has(> p:only-child > br.ProseMirror-trailingBreak:only-child) > p::before {
   content: "Write here…";
@@ -602,16 +610,29 @@ html.cms-admin section {
 }
 
 /* sections show their contents indented, so the hierarchy reads at a glance */
+/* no top or bottom padding, so the spacing inside and after a section matches the site */
+/* the line marking a section's contents sits in the margin, so they keep the site's full width */
 .cms-children {
-  margin-top: 8px;
-  padding: 8px 0 4px 28px;
-  border-left: 2px solid #ebe8f4;
+  position: relative;
 }
-.cms-children .cms-gutter {
-  left: -64px;
+.cms-children::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 2px;
+  border-radius: 1px;
+  background: #ebe8f4;
+  pointer-events: none;
 }
-.type-subcase > .proj-subcase {
-  margin-top: 24px;
+/* a section's add button sits in the gap below it instead of adding height */
+.cms-canvas:not(.is-outline) .cms-children > .cms-blocks > .cms-add-end {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  margin: 12px 0 0;
 }
 
 /* add buttons */
@@ -1325,6 +1346,9 @@ html.cms-admin section {
 .cms-children.outline {
   margin: 4px 0 8px 18px;
   padding: 4px 0 0 14px;
+}
+.cms-children.outline::before {
+  left: 0;
 }
 .cms-canvas.is-outline .cms-add-end {
   margin: 4px 0 12px;
