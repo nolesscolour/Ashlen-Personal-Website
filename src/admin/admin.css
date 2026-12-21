@@ -2480,3 +2480,197 @@ html.cms-admin section {
   margin-top: 14px;
   max-width: 420px;
 }
+
+/* ---------- Site → Typography: real pages + controls on the right ---------- */
+.cms-type-canvas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.cms-type-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.cms-type-device {
+  margin-left: auto;
+}
+.cms-type-hint {
+  flex-basis: 100%;
+}
+.cms-type-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  overflow: hidden;
+}
+.cms-type-fit {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.cms-type-frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+  background: #fff;
+}
+.cms-canvas.is-type {
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+.cms-canvas.is-type > .cms-type-canvas {
+  height: 100%;
+}
+
+/* ---------- Typography panel (right) ---------- */
+.tp {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 28px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tp-sec:first-child {
+  padding-top: 0;
+}
+.tp-k {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.tp-style {
+  width: 100%;
+  padding: 8px 30px 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 600 15px var(--sans);
+  color: var(--ink);
+}
+.tp-input {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font: 13px var(--sans);
+  color: var(--ink);
+}
+.tp-input:focus,
+.tp-style:focus,
+.tp-num-box:focus-within {
+  outline: none;
+  border-color: var(--ink);
+}
+.tp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+.tp-num {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.tp-num.off {
+  opacity: 0.5;
+}
+.tp-num-k {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.tp-num-box {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+.tp-num-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  font: 13px var(--sans);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tp-num-box input::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
+.tp-unit {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.tp-row > .tp-input {
+  align-self: end;
+}
+.tp-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.tp-warn {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid #c98a1b;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #7a5a12;
+}
+.tp-links {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.tp-links button,
+.tp-foot button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line);
+  cursor: pointer !important;
+}
+.tp-links button:hover,
+.tp-foot button:hover {
+  text-decoration-color: var(--ink);
+}
+.tp-foot {
+  padding-top: 16px;
+  font-size: 12px;
+}
+.tp-foot button {
+  color: var(--ink-soft);
+}

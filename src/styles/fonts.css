@@ -1,0 +1,15 @@
+/* Self-hosted fonts (no Google request). Browsers only download a file when some text on the page uses it,
+   so the fonts Typography (in the CMS) isn't using cost visitors nothing. Licences: OFL, see public/fonts/OFL.txt. */
+@font-face { font-family: "Baskervville"; src: url("/fonts/baskervville.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Baskervville"; src: url("/fonts/baskervville-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+/* stand-in while Baskervville loads, sized to match so headings don't jump */
+@font-face { font-family: "Baskervville Fallback"; src: local("Georgia"), local("Times New Roman"); size-adjust: 91%; ascent-override: 110%; descent-override: 32%; line-gap-override: 0%; }
+@font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/dm-sans.woff2") format("woff2"); font-weight: 100 1000; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/dm-sans-italic.woff2") format("woff2"); font-weight: 100 1000; font-style: italic; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/fonts/instrument-sans-italic.woff2") format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-italic.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("/fonts/dm-mono.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }

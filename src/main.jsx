@@ -2,8 +2,14 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
+import site from "./content/site.json";
+import { applyType } from "./lib/typography";
+
+// typography chosen in the CMS (Site → Typography); empty means the defaults in src/lib/typography.js
+applyType(site?.type);
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
@@ -12,6 +18,10 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 if (window.location.pathname.startsWith("/admin")) {
   import("./admin/mount.jsx").then((m) => m.mount(root));
 } else {
+  // inside the CMS's Typography view: hover and click pick text (its own small file, never loaded otherwise)
+  if (window.self !== window.top && new URLSearchParams(window.location.search).has("cms-type")) {
+    import("./lib/typeEditMode.js").then((m) => m.start());
+  }
   root.render(
     <React.StrictMode>
       <BrowserRouter>

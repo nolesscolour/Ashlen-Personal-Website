@@ -88,6 +88,10 @@ export default function Sidebar({ projects, view, onView, onReorder, onAdd, issu
         <NavItem on={isOn({ kind: "about" })} onClick={() => onView({ kind: "about" })} label="Bio and experience" changed={changed.has("about")} />
       </Section>
 
+      <Section open={!folded.site || view.kind === "type"} onFold={() => fold("site")} label="Site">
+        <NavItem on={view.kind === "type"} onClick={() => onView({ kind: "type" })} label="Typography" changed={changed.has("site")} />
+      </Section>
+
       {onSignOut ? (
         <button type="button" className="cms-side-add cms-signout" onClick={onSignOut}>
           Sign out

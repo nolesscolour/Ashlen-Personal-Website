@@ -25,6 +25,7 @@ const FILES = {
   projects: "src/content/projects.json",
   gallery: "src/content/gallery.json",
   experiments: "src/content/experiments.json",
+  site: "src/content/site.json",
   about: "src/content/about.json",
 };
 const CONTENT_PATHS = ["src/content", "public/work", "public/gallery", "public/about"];
@@ -74,6 +75,7 @@ const changedTitles = async (root) => {
           out.push(NAMES.gallery[k]);
     } else if (name === "experiments") out.push("AI Experiments");
     else if (name === "about") out.push("About page");
+    else if (name === "site") out.push("Typography");
   }
   return out;
 };
@@ -168,6 +170,7 @@ const validate = {
       : null,
   experiments: (x) => (!isArr(x) ? "Expected a list" : x.some((e) => !e || typeof e.title !== "string") ? "Every experiment needs a title" : null),
   about: (a) => (!a || typeof a !== "object" || isArr(a) ? "Expected an object" : !isArr(a.experience) ? "about needs an experience list" : null),
+  site: (x) => (!x || typeof x !== "object" || isArr(x) ? "Expected an object" : x.type != null && (typeof x.type !== "object" || isArr(x.type)) ? "type should be an object" : null),
 };
 
 export default function cmsPlugin() {

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { ProjectView } from "../pages/Project";
 import { HOSTED, resolveSrc } from "./api";
+import { applyType } from "../lib/typography";
 
 // online, new images live on dev or are still pending, so point the preview at the API copies
 const withResolvedSrc = (v) =>
@@ -16,7 +17,10 @@ export function PreviewPage() {
     document.documentElement.classList.add("cms-preview");
     const onMsg = (e) => {
       if (e.origin !== window.location.origin || !e.data) return;
-      if (e.data.type === "cms:draft") setData(e.data);
+      if (e.data.type === "cms:draft") {
+        applyType(e.data.siteType); // the typography you're editing, not the published one
+        setData(e.data);
+      }
       if (e.data.type === "cms:focus") {
         const el = document.querySelector(`[data-cms="${CSS.escape(e.data.key)}"]`);
         if (!el) return;
@@ -42,7 +46,7 @@ export function PreviewPage() {
 // Editor side: the scaled iframe plus desktop / phone toggle.
 const WIDTHS = { desktop: 1440, phone: 390 };
 
-export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose }) {
+export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose, siteType }) {
   const frame = useRef(null);
   const box = useRef(null);
   const [ready, setReady] = useState(0); // counts iframe (re)loads so a reloaded preview gets the draft again
@@ -68,12 +72,12 @@ export function PreviewPane({ proj, prevP, nextP, focusKey, focusTick, onClose }
     if (!ready || !proj) return;
     const id = requestAnimationFrame(() =>
       frame.current?.contentWindow?.postMessage(
-        { type: "cms:draft", proj: withResolvedSrc(proj), prevP: prevP && { slug: prevP.slug, title: prevP.title }, nextP: nextP && { slug: nextP.slug, title: nextP.title } },
+        { type: "cms:draft", siteType, proj: withResolvedSrc(proj), prevP: prevP && { slug: prevP.slug, title: prevP.title }, nextP: nextP && { slug: nextP.slug, title: nextP.title } },
         window.location.origin
       )
     );
     return () => cancelAnimationFrame(id);
-  }, [ready, proj, prevP, nextP]);
+  }, [ready, proj, prevP, nextP, siteType]);
 
   useEffect(() => {
     if (ready && focusKey) frame.current?.contentWindow?.postMessage({ type: "cms:focus", key: focusKey }, window.location.origin);
