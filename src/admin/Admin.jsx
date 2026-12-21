@@ -77,6 +77,7 @@ export default function Admin() {
   const [doc, setDoc] = useState(null);
   const [typeRole, setTypeRole] = useState("title"); // Site → Typography: the kind of text being styled
   const [typeCounts, setTypeCounts] = useState({});
+  const [typeMetrics, setTypeMetrics] = useState({});
   const [typeDevice, setTypeDevice] = useState("desktop");
   const [saved, setSaved] = useState({});
   const [view, setViewState] = useState({ kind: "project", key: null });
@@ -798,7 +799,10 @@ export default function Admin() {
                 setTypeRole(r);
                 setInsOpen(true);
               }}
-              onCounts={setTypeCounts}
+              onCounts={(c, m) => {
+                setTypeCounts(c || {});
+                setTypeMetrics(m || {});
+              }}
               projects={doc.projects}
               device={typeDevice}
               onDevice={setTypeDevice}
@@ -818,7 +822,7 @@ export default function Admin() {
             ctx={ctx}
             lctx={lctx}
             galleryBg={doc?.gallery?.bg || {}}
-            type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts, device: typeDevice }}
+            type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts, metrics: typeMetrics, device: typeDevice }}
             toast={toast}
             blockIssues={sel ? issuesByKey.get(sel) || [] : []}
             itemIssues={sel ? issuesByKey.get(sel) || [] : []}

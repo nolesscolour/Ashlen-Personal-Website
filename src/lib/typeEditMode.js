@@ -71,7 +71,23 @@ export function start() {
     document.querySelectorAll("[data-type-sel]").forEach((n) => n.removeAttribute("data-type-sel"));
     if (selected && sels[selected]) document.querySelectorAll(sels[selected]).forEach((n) => n.setAttribute("data-type-sel", ""));
   };
-  const report = () => send({ type: "cms:type-page", counts: Object.fromEntries(Object.keys(LABEL).map((r) => [r, count(r)])) });
+  // what each kind of text actually measures right now (its main text, else the first one on the page)
+  const PRIMARY = Object.fromEntries(ROLES.map((r) => [r.id, r.primary]));
+  const metrics = () => {
+    const out = {};
+    for (const role of Object.keys(LABEL)) {
+      const el = (PRIMARY[role] && document.querySelector(PRIMARY[role])) || (sels[role] && document.querySelector(sels[role]));
+      if (!el) continue;
+      const c = getComputedStyle(el);
+      const size = parseFloat(c.fontSize);
+      const lh = c.lineHeight === "normal" ? null : parseFloat(c.lineHeight) / size;
+      const ls = c.letterSpacing === "normal" ? 0 : parseFloat(c.letterSpacing) / size;
+      out[role] = { size, weight: +c.fontWeight, lh, ls };
+    }
+    return out;
+  };
+  const report = () =>
+    send({ type: "cms:type-page", counts: Object.fromEntries(Object.keys(LABEL).map((r) => [r, count(r)])), metrics: metrics() });
 
   document.addEventListener(
     "mouseover",
