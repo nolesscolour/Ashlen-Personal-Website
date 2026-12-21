@@ -7,6 +7,7 @@ export default function Strip({ items, onOpen }) {
           type="button"
           className="tile"
           key={i}
+          style={it.bg ? { background: it.bg } : undefined}
           onClick={() => onOpen && onOpen(i)}
           aria-label={`Open ${it.caption || `image ${i + 1}`}`}
         >

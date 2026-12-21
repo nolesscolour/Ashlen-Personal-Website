@@ -75,6 +75,7 @@ export default function Home() {
         </section>
       </div>
 
+      {craft.length ? (
       <section className="set set-wide">
         <div className="set-inner">
           <div className="label">
@@ -86,6 +87,7 @@ export default function Home() {
           <Strip items={craft} onOpen={(i) => setLb(i)} />
         </div>
       </section>
+      ) : null}
 
       <section className="set set-wide">
         <div className="set-inner">

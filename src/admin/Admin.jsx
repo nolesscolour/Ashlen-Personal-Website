@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HOSTED, STAGING_URL, compareLive, getPending, gitStatus, goLive, loadContent, logout, publish, publishHosted, saveContent, session, setPending } from "./api";
 import {
+  newKey,
   CONTENT_NAMES,
   GALLERY_COLLS,
   convertLegacy,
@@ -31,12 +32,13 @@ import {
   updateBlock,
 } from "./model";
 import { BlockList, PageHead } from "./Canvas";
-import { AboutEditor, ExperimentsEditor, GalleryEditor } from "./Collections";
+import { AboutEditor, CraftEditor, ExperimentsEditor, GalleryEditor } from "./Collections";
 import Inspector from "./Inspector";
 import Sidebar from "./ProjectList";
 import { PreviewPane } from "./Preview";
 import { TypeCanvas } from "./TypeEditor";
 import { applyType } from "../lib/typography";
+import { normSrc } from "../data/gallery";
 import { MediaProvider } from "./MediaField";
 import { ThumbHost } from "./ThumbDialog";
 import { UploadHost } from "./UploadFlow";
@@ -485,12 +487,28 @@ export default function Admin() {
       toast,
       setActiveEditor: () => {},
       select,
-      update: (k, patch, kind = "type") => setList((l) => listUpdate(l, k, patch), kind),
+      update: (k, patch, kind = "type") =>
+        commit((d) => {
+          const list = getList(d);
+          const before = list.find((x) => x._k === k)?.src;
+          const next = putList(d, listUpdate(list, k, patch));
+          // a replaced Gallery image stays on Home
+          if (patch.src && before && patch.src !== before && view.kind === "gallery" && view.coll !== "craft")
+            return { ...next, gallery: { ...next.gallery, craft: next.gallery.craft.map((c) => (normSrc(c.src) === normSrc(before) ? { ...c, src: patch.src } : c)) } };
+          return next;
+        }, kind),
       reorder: (from, to) => setList((l) => listReorder(l, from, to)),
       shift: (k, d) => setList((l) => listShift(l, k, d)),
       duplicate: (k) => setList((l) => listDuplicate(l, k)),
       remove: (k) => {
-        setList((l) => listRemove(l, k));
+        commit((d) => {
+          const gone = getList(d).find((x) => x._k === k)?.src;
+          const next = putList(d, listRemove(getList(d), k));
+          // a deleted Gallery image leaves Home too
+          if (gone && view.kind === "gallery" && view.coll !== "craft")
+            return { ...next, gallery: { ...next.gallery, craft: next.gallery.craft.filter((c) => normSrc(c.src) !== normSrc(gone)) } };
+          return next;
+        });
         setSel(null);
         toast("Deleted", "info", true);
       },
@@ -501,7 +519,19 @@ export default function Admin() {
         if (made.length) reveal(made[made.length - 1]._k);
       },
     }),
-    [sel, toast, select, setList, view, reveal]
+    [sel, toast, select, setList, view, reveal, commit, getList, putList]
+  );
+
+  // "Show on Home" on a Design or Photo image
+  const setHome = useCallback(
+    (src, on) =>
+      commit((d) => {
+        const craft = d.gallery.craft || [];
+        const has = craft.some((c) => normSrc(c.src) === normSrc(src));
+        if (on === has) return d;
+        return { ...d, gallery: { ...d.gallery, craft: on ? [...craft, { _k: newKey(), src }] : craft.filter((c) => normSrc(c.src) !== normSrc(src)) } };
+      }, "op"),
+    [commit]
   );
 
   const ctxRef = useRef(ctx);
@@ -770,11 +800,15 @@ export default function Admin() {
             </div>
           ) : view.kind === "gallery" ? (
             <div className="cms-page wide">
+              {view.coll === "craft" ? (
+                <CraftEditor picks={doc.gallery.craft} gallery={doc.gallery} ctx={lctx} onToggle={setHome} />
+              ) : (
               <GalleryEditor
                 coll={view.coll}
                 items={doc.gallery[view.coll]}
                 ctx={lctx}
                 collBg={doc.gallery?.bg?.[view.coll] || ""}
+                onHome={(src) => (doc.gallery.craft || []).some((c) => normSrc(c.src) === normSrc(src))}
                 setCollBg={(v) =>
                   commit((d) => {
                     const bg = { ...(d.gallery?.bg || {}) };
@@ -786,6 +820,7 @@ export default function Admin() {
                   }, "op")
                 }
               />
+              )}
             </div>
           ) : view.kind === "about" ? (
             <div className="cms-page">
@@ -822,6 +857,7 @@ export default function Admin() {
             ctx={ctx}
             lctx={lctx}
             galleryBg={doc?.gallery?.bg || {}}
+            home={{ srcs: (doc?.gallery?.craft || []).map((c) => normSrc(c.src)), set: setHome }}
             type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts, metrics: typeMetrics, device: typeDevice }}
             toast={toast}
             blockIssues={sel ? issuesByKey.get(sel) || [] : []}

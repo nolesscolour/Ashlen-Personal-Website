@@ -9,7 +9,7 @@ import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
 
 // Right panel. Shows settings for whatever is selected, or for the page when nothing is.
-export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide, galleryBg = {}, type }) {
+export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide, galleryBg = {}, type, home }) {
   let body = null;
   if (view.kind === "project" && project)
     body = block ? (
@@ -20,7 +20,7 @@ export default function Inspector({ view, project, block, item, items, ctx, lctx
   else if (view.kind === "gallery" && view.coll === "experiments")
     body = item ? <ExperimentSettings key={item._k} x={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll="experiments" count={items.length} />;
   else if (view.kind === "gallery")
-    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} collBg={galleryBg[view.coll] || ""} /> : <CollInfo coll={view.coll} count={items.length} />;
+    body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} collBg={galleryBg[view.coll] || ""} home={view.coll !== "craft" ? home : null} /> : <CollInfo coll={view.coll} count={items.length} />;
   else if (view.kind === "type" && type) body = <TypeControls {...type} />;
   else if (view.kind === "about")
     body = item ? <ExperienceSettings key={item._k} e={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <AboutInfo />;
@@ -67,11 +67,17 @@ function CollInfo({ coll, count }) {
           <div className="cms-help">{def.hint}</div>
         </div>
       </div>
+      {coll === "craft" ? (
+        <p className="cms-help">
+          {count} on Home. Drag to reorder, ✕ takes one off. To add more, use “Add from the Gallery”, or tick “Show on Home” on any Design or Photo image.
+        </p>
+      ) : (
       <p className="cms-help">
         {count} item{count === 1 ? "" : "s"}. Click one to edit it, drag the handle in its corner to reorder
         {coll === "experiments" ? "." : ", or drop several files at once on the box under the grid."}
       </p>
-      {coll !== "experiments" ? (
+      )}
+      {coll !== "experiments" && coll !== "craft" ? (
         <p className="cms-help">Width and height fill in from the image when you upload, so the page can save space for it before it loads.</p>
       ) : null}
     </div>
@@ -92,7 +98,7 @@ function AboutInfo() {
   );
 }
 
-function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg }) {
+function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg, home }) {
   const set = (patch, kind = "type") => lctx.update(it._k, patch, kind);
   const i = items.findIndex((x) => x._k === it._k);
   return (
@@ -133,6 +139,12 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg }) 
               </button>
             ) : null}
           </div>
+          {home && it.src ? (
+            <label className="cms-check">
+              <input type="checkbox" checked={home.srcs.includes(it.src.startsWith("/") ? it.src : `/${it.src}`)} onChange={(e) => home.set(it.src, e.target.checked)} />
+              <span>Show on Home, in the Craft strip</span>
+            </label>
+          ) : null}
           <BgPicker value={it.bg || ""} inherit={collBg} onChange={(v) => set({ bg: v || undefined }, "op")} />
           <label className="cms-check">
             <input type="checkbox" checked={i === 0 || !!it.pin} disabled={i === 0} onChange={(e) => set({ pin: e.target.checked || undefined }, "op")} />
