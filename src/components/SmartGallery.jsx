@@ -7,7 +7,7 @@ const EDGE = 0.2; // share of the tile at each end where the pan is already at i
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Width of the element, kept up to date
-function useWidth(ref) {
+export function useWidth(ref) {
   const [w, setW] = useState(() => (typeof window === "undefined" ? 1200 : Math.min(window.innerWidth, 1600) - 48));
   useLayoutEffect(() => {
     const el = ref.current;
@@ -85,9 +85,11 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
 // items: gallery items in your order (src, w, h, caption, thumb, pin)
 // onOpen(index): open the full image; resolve(src): how to load a src (the CMS loads drafts through its API)
 // extra(index, moved): optional overlay per tile (the CMS shows "moved" tags); selected: index to highlight
-export default function SmartGallery({ items, onOpen, resolve = (s) => s, extra, selected, labelFor }) {
+// layoutWidth: lay out as if this wide (the CMS previews the desktop layout scaled down)
+export default function SmartGallery({ items, onOpen, resolve = (s) => s, extra, selected, labelFor, layoutWidth }) {
   const box = useRef(null);
-  const width = useWidth(box);
+  const measured = useWidth(box);
+  const width = layoutWidth || measured;
   const { blocks, moved } = useMemo(() => layoutGallery(items, width, { gap: GAP }), [items, width]);
   const tile = (t) => {
     const it = items[t.index] || {};

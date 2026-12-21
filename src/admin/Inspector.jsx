@@ -4,7 +4,14 @@ import { measure, resolveSrc } from "./api";
 import { askThumb, prepareUpload } from "./ThumbDialog";
 import BgPicker from "./BgPicker";
 import { TypeControls } from "./TypeEditor";
-import { SIZES } from "../lib/featureLayout";
+import { CHECK_W, SIZES, layoutGallery } from "../lib/featureLayout";
+
+// true when this image's size can't be honoured where it sits (checked at desktop width, like the site)
+const sizeMiss = (items, it) => {
+  const shown = items.filter((x) => x.src);
+  const i = shown.indexOf(it);
+  return i >= 0 && layoutGallery(shown, CHECK_W).unfit.includes(i);
+};
 import { SHAPES, thumbOf } from "../lib/smartRows";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
@@ -174,6 +181,11 @@ function GalleryItemSettings({ it, items, lctx, issues, toast, smart, collBg, ho
               </div>
             ) : null}
             <p className="cms-help">{SIZES.find((z) => z.value === (it.size || ""))?.hint}</p>
+            {it.size && it.size !== "full" && sizeMiss(items, it) ? (
+              <p className="cms-help cms-size-miss">
+                Doesn't fit here, so it shows {it.size === "s" || it.size === "m" ? "as Auto" : "full width"}. Try another size or move it.
+              </p>
+            ) : null}
           </div>
           <BgPicker value={it.bg || ""} inherit={collBg} onChange={(v) => set({ bg: v || undefined }, "op")} />
           <label className="cms-check">

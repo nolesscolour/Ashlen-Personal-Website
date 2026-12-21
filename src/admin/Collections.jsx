@@ -7,10 +7,10 @@ import { GALLERY_COLLS, htmlToParas, parasToHTML } from "./model";
 import { MediaSlot, useMedia } from "./MediaField";
 import { InlineText } from "./Canvas";
 import RichText from "./RichText";
-import SmartGallery from "../components/SmartGallery";
+import SmartGallery, { useWidth } from "../components/SmartGallery";
 import { bgOf, checkImage, cropStyle, nearestShape, thumbOf } from "../lib/smartRows";
 import BgPicker from "./BgPicker";
-import { layoutGallery } from "../lib/featureLayout";
+import { CHECK_W, layoutGallery } from "../lib/featureLayout";
 import { prepareUpload } from "./ThumbDialog";
 import { toWebp } from "./convert";
 import { askConvert, showProgress } from "./UploadFlow";
@@ -179,20 +179,27 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome
       /* private mode */
     }
   };
+  // the preview is laid out at the site's desktop width and scaled to fit, so sizes look as they will on the site
+  const galBox = useRef(null);
+  const galW = useWidth(galBox);
+  const galZoom = Math.min(1, (galW || CHECK_W) / CHECK_W);
   // the site only shows slots that have a file
   const shown = useMemo(() => items.filter((x) => x.src), [items]);
   const shownBg = useMemo(() => shown.map((it) => ({ ...it, bg: bgOf(it, collBg) })), [shown, collBg]);
-  const moved = useMemo(() => {
-    if (!smart) return {};
-    const m = layoutGallery(shown, 1280).moved;
+  const { moved, unfit } = useMemo(() => {
+    if (!smart) return { moved: {}, unfit: new Set() };
+    const res = layoutGallery(shown, CHECK_W);
     const out = {};
-    for (const [i, by] of Object.entries(m)) out[items.indexOf(shown[i])] = by;
-    return out;
+    for (const [i, by] of Object.entries(res.moved)) out[items.indexOf(shown[i])] = by;
+    return { moved: out, unfit: new Set(res.unfit.map((i) => items.indexOf(shown[i]))) };
   }, [items, shown, smart]);
   const sizeName = { s: "S", m: "M", l: "L", xl: "XL", full: "XXL" };
   const tag = (i, by = moved[i] || 0) =>
     sizeName[items[i]?.size] ? (
-      <span className="cms-gtag size">{sizeName[items[i].size]}</span>
+      <span className={`cms-gtag size${unfit.has(i) ? " nofit" : ""}`} title={unfit.has(i) ? "Doesn't fit at this size here" : undefined}>
+        {sizeName[items[i].size]}
+        {unfit.has(i) ? " · doesn't fit" : ""}
+      </span>
     ) : items[i]?.src && onHome?.(items[i].src) ? (
       <span className="cms-gtag pin">On Home</span>
     ) : items[i]?.pin && i > 0 ? (
@@ -224,8 +231,10 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome
       </header>
 
       {smart && mode === "site" ? (
-        <div className="cms-gal-site">
+        <div className="cms-gal-site" ref={galBox}>
+          <div className="cms-gal-scale" style={{ width: CHECK_W, zoom: galZoom, "--z": galZoom }}>
           <SmartGallery
+            layoutWidth={CHECK_W}
             items={shownBg}
             resolve={resolveSrc}
             selected={shown.findIndex((x) => x._k === ctx.selectedKey)}
@@ -233,6 +242,7 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome
             labelFor={(it, i) => `Edit ${it.caption || `image ${i + 1}`}`}
             extra={(i, by) => tag(items.indexOf(shown[i]), by)}
           />
+          </div>
           {items.length > shown.length ? (
             <p className="cms-help">
               {items.length - shown.length} empty slot{items.length - shown.length === 1 ? " is" : "s are"} hidden on the site. Switch to Your order to fill or delete {items.length - shown.length === 1 ? "it" : "them"}.

@@ -2800,6 +2800,12 @@ html.cms-admin section {
 .cms-gtag.size {
   color: var(--ink);
 }
+.cms-gtag.size.nofit {
+  color: #9a5b00;
+}
+.cms-size-miss {
+  color: #9a5b00 !important;
+}
 
 .cms-size-seg {
   display: flex;
@@ -2807,4 +2813,9 @@ html.cms-admin section {
 .cms-size-seg button {
   flex: 1;
   justify-content: center;
+}
+
+/* the gallery preview is the desktop layout scaled down; tags stay readable */
+.cms-gal-scale .cms-gtag {
+  zoom: calc(1 / var(--z, 1));
 }
