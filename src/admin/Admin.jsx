@@ -42,6 +42,7 @@ import { normSrc } from "../data/gallery";
 import { MediaProvider } from "./MediaField";
 import { ThumbHost } from "./ThumbDialog";
 import { UploadHost } from "./UploadFlow";
+import { catchUp, clashList } from "./catchUp";
 
 const HISTORY = 80;
 const COALESCE_MS = 1200; // a burst of typing is one undo step
@@ -124,24 +125,36 @@ export default function Admin() {
   // ---------- load ----------
   const load = useCallback(
     async (param, { ignoreDraft = false } = {}) => {
-      const { content: data, baseSha: sha } = await loadContent();
-      const s = {};
-      for (const n of CONTENT_NAMES) s[n] = JSON.stringify(data[n]);
-      setSaved(s);
-      setBaseSha(sha);
+      let { content: data, baseSha: sha } = await loadContent();
       let start = data;
+      let caughtUp = null;
       // online: pick up the draft this browser kept, if any
       const draft = HOSTED && !ignoreDraft ? readDraft() : null;
       if (draft?.content) {
         start = draft.content;
         setPending(draft.pending || {});
         setDraftAt(draft.savedAt || null);
-        // publish checks against the version the draft started from, so a newer edit on dev is never overwritten
-        if (draft.baseSha) setBaseSha(draft.baseSha);
+        // the draft started from an older version: bring in what was published since, keep your changes
+        if (draft.baseSha && sha && draft.baseSha !== sha) {
+          try {
+            const c = await catchUp(draft.content, draft.baseSha);
+            data = c.fresh;
+            start = c.mine;
+            // with a clash, publish still checks against the draft's version, and asks which to keep
+            sha = c.clashes.length ? draft.baseSha : c.head;
+            caughtUp = c;
+          } catch {
+            sha = draft.baseSha; // couldn't check: publish keeps guarding against overwriting newer changes
+          }
+        }
       } else {
         setPending({});
         setDraftAt(null);
       }
+      const s = {};
+      for (const n of CONTENT_NAMES) s[n] = JSON.stringify(data[n]);
+      setSaved(s);
+      setBaseSha(sha);
       const keyed = keyAll(start);
       setDoc(keyed);
       setViewState(paramToView(param, keyed.projects));
@@ -149,7 +162,10 @@ export default function Admin() {
       hist.current = { past: [], future: [], lastKind: null, lastAt: 0 };
       setStatus({ state: "saved" });
       refreshGit();
-      if (draft?.content)
+      if (caughtUp?.clashes.length)
+        toast(`${clashList(caughtUp.clashes)} also changed since your draft started. Publish will ask which version to keep.`, "info");
+      else if (caughtUp) toast("Brought your draft up to date with what was published since. Your changes are kept.", "info");
+      else if (draft?.content)
         toast(`Picked up your unpublished draft${draft.savedAt ? ` from ${new Date(draft.savedAt).toLocaleString()}` : ""}`, "info", {
           label: "Discard it",
           run: () => {
@@ -921,27 +937,53 @@ export default function Admin() {
           onClose={() => setPanel(null)}
           onPublish={async (message) => {
             if (HOSTED) {
-              try {
-                const cur = stripKeys(live.current);
-                const files = Object.fromEntries([...dirtyNames].map((n) => [n, cur[n]]));
-                const t = hostedGit.titles;
-                const msg = message || `Content: ${t.slice(0, 3).join(", ") || "update"}${t.length > 3 ? ` +${t.length - 3} more` : ""}`;
-                const r = await publishHosted({ files, blobs: usedPending(), message: msg, baseSha });
-                if (r.ok && !r.nothing) {
+              const t = hostedGit.titles;
+              const msg = message || `Content: ${t.slice(0, 3).join(", ") || "update"}${t.length > 3 ? ` +${t.length - 3} more` : ""}`;
+              const blobs = usedPending();
+              // send content that differs from `fresh` (what's on dev at `base`), then make it the new starting point
+              const send = async (content, fresh, base, replace) => {
+                const files = Object.fromEntries(CONTENT_NAMES.filter((n) => JSON.stringify(content[n]) !== JSON.stringify(fresh[n])).map((n) => [n, content[n]]));
+                const r = await publishHosted({ files, blobs, message: msg, baseSha: base });
+                if (r.ok) {
                   const s = {};
-                  for (const n of CONTENT_NAMES) s[n] = JSON.stringify(cur[n]);
+                  for (const n of CONTENT_NAMES) s[n] = JSON.stringify(content[n]);
                   setSaved(s);
-                  setBaseSha(r.baseSha);
+                  if (!r.nothing) setBaseSha(r.baseSha);
+                  else setBaseSha(base);
                   setPending({});
                   clearDraft();
                   setDraftAt(null);
+                  if (replace) {
+                    setSel(null);
+                    setDoc(keyAll(content));
+                  }
                 }
                 return r;
-              } catch (e) {
+              };
+              const fail = (e) => {
                 if (e.status === 401) setAuthed(false);
-                if (e.status === 409 && /changed on GitHub/.test(e.message))
-                  return { error: `${e.message.split(". Your draft")[0]}. To carry on: Discard (top bar) loads the newer version; then redo your change.` };
                 return { error: e.message };
+              };
+              const cur = stripKeys(live.current);
+              try {
+                return await send(cur, JSON.parse(`{${CONTENT_NAMES.map((n) => `"${n}":${saved[n] ?? "null"}`).join(",")}}`), baseSha, false);
+              } catch (e) {
+                if (!(e.status === 409 && /changed on GitHub/.test(e.message))) return fail(e);
+              }
+              // something was published since your draft started: bring it in and try again
+              try {
+                const c = await catchUp(cur, baseSha);
+                if (!c.clashes.length) return await send(c.mine, c.fresh, c.head, true);
+                const what = clashList(c.clashes);
+                return {
+                  error: `${what[0].toUpperCase()}${what.slice(1)} also changed since your draft started (maybe from another tab). Everything else is up to date. Which version of ${what} should go to staging?`,
+                  choices: [
+                    { label: "Keep mine", run: () => send(c.mine, c.fresh, c.head, true).catch(fail) },
+                    { label: "Use the newer one", run: () => send(c.theirs, c.fresh, c.head, true).catch(fail) },
+                  ],
+                };
+              } catch (e) {
+                return fail(e);
               }
             }
             if (dirty && !(await save())) return { error: "Save failed, so nothing was published." };
@@ -1083,10 +1125,28 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish, stagingHref }) 
                 : ""}
             </p>
 
-            {result?.error ? <p className="cms-callout error">{result.error}</p> : null}
+            {result?.error ? <p className={`cms-callout ${result.choices ? "warn" : "error"}`}>{result.error}</p> : null}
 
             <div className="cms-modal-foot">
               <button type="button" className="cms-btn ghost" disabled={busy} onClick={onClose}>Cancel</button>
+              {result?.choices
+                ? result.choices.map((c, i) => (
+                    <button
+                      key={c.label}
+                      type="button"
+                      className={`cms-btn ${i === 0 ? "primary" : ""}`}
+                      disabled={busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        setResult(await c.run());
+                        setBusy(false);
+                      }}
+                    >
+                      {busy ? "Publishing…" : c.label}
+                    </button>
+                  ))
+                : null}
+              {result?.choices ? null : (
               <button
                 type="button"
                 className="cms-btn primary"
@@ -1100,6 +1160,7 @@ function PublishDialog({ git, dirty, errors, onClose, onPublish, stagingHref }) 
               >
                 {busy ? "Publishing…" : "Publish to dev"}
               </button>
+              )}
             </div>
           </>
         )}
