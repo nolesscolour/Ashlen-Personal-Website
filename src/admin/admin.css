@@ -2800,3 +2800,11 @@ html.cms-admin section {
 .cms-gtag.size {
   color: var(--ink);
 }
+
+.cms-size-seg {
+  display: flex;
+}
+.cms-size-seg button {
+  flex: 1;
+  justify-content: center;
+}

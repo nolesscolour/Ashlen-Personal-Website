@@ -1,7 +1,7 @@
 // Gallery layout with per-image sizes, built on smart rows (src/lib/smartRows.js).
 //
-// item.size: undefined (Auto, normal rows) | "l" (about half the width) | "xl" (about two-thirds) | "full" (own row)
-// item.side: "right" puts a big image on the right; default left.
+// item.size, in T-shirt sizes: undefined (Auto, normal rows) | "s" (about a quarter of the width) | "m" (a third)
+// | "l" (half) | "xl" (two-thirds) | "full" (XXL: its own row). item.side: "right" puts it on the right; default left.
 //
 // A Large or Extra large image sits on one side; the images after it stack in small rows on the other side,
 // stretched to that side's width, and the big image's width is fine-tuned so both sides end level.
@@ -11,25 +11,30 @@
 import { layoutRows, thumbOf } from "./smartRows.js";
 
 export const SIZES = [
-  { value: "", label: "Auto" },
-  { value: "l", label: "Large" },
-  { value: "xl", label: "Extra large" },
-  { value: "full", label: "Full width" },
+  { value: "", label: "Auto", hint: "Sits in the normal rows" },
+  { value: "s", label: "S", hint: "About a quarter wide" },
+  { value: "m", label: "M", hint: "About a third wide" },
+  { value: "l", label: "L", hint: "About half wide" },
+  { value: "xl", label: "XL", hint: "About two-thirds wide" },
+  { value: "full", label: "XXL", hint: "Full width, own row" },
 ];
-const SHARE = { l: 0.5, xl: 0.66 };
+export const sizeLabel = (v) => SIZES.find((z) => z.value === (v || ""))?.label || "Auto";
+const SHARE = { s: 0.25, m: 0.33, l: 0.5, xl: 0.66 };
+const SMALL = new Set(["s", "m"]); // if these can't sit level with their neighbours they go back into the normal rows
 export const MIN_SIDE = 250; // px: the narrowest any image beside a big one may get
 const PHONE = 600; // below this width, big sizes become full width
 const FULL_MAX_H = 900; // a full-width image is never taller than this; it centres instead
 const STACK_MAX = 8; // images that can stack beside a big one
-const STACK_ROW_MAX = 3; // per stacked row
-const DRIFT = 0.18; // how far the big image may move from its chosen width to end level (18%)
+const STACK_ROW_MAX = 3; // per stacked row (4 when the stacked side is wide)
+// how far the image may move from its chosen width so both sides end level: small sizes need more room
+const DRIFT = { s: 0.35, m: 0.3, l: 0.18, xl: 0.18 };
 
-const isBig = (it) => it && (it.size === "l" || it.size === "xl" || it.size === "full");
+const isBig = (it) => it && (SHARE[it.size] != null || it.size === "full");
 
 // All ways to split k images into rows of 1..STACK_ROW_MAX, in order
-function* splits(k) {
+function* splits(k, max = STACK_ROW_MAX) {
   if (k === 0) return yield [];
-  for (let n = 1; n <= Math.min(STACK_ROW_MAX, k); n++) for (const rest of splits(k - n)) yield [n, ...rest];
+  for (let n = 1; n <= Math.min(max, k); n++) for (const rest of splits(k - n, max)) yield [n, ...rest];
 }
 
 // Try to build big image + stack. Returns { bigW, bigH, colW, rows: [[{index, width, height}]], used } or null.
@@ -48,9 +53,10 @@ function feature(items, at, width, gap, capH) {
   }
 
   let best = null;
+  const rowMax = width - gap - target > 760 ? 4 : STACK_ROW_MAX;
   for (let k = 1; k <= cand.length; k++) {
     const take = cand.slice(0, k);
-    for (const parts of splits(k)) {
+    for (const parts of splits(k, rowMax)) {
       // stack height = A * colW + B (rows are justified to the column width)
       let A = 0;
       let B = 0;
@@ -67,9 +73,9 @@ function feature(items, at, width, gap, capH) {
       // big height (+ its caption) must equal stack height: bigW / r = A * (width - gap - bigW) + B
       const bigW = (A * (width - gap) + B) / (1 / tb.ratio + A);
       const colW = width - gap - bigW;
-      if (!(bigW > 0) || colW < MIN_SIDE) continue;
+      if (!(bigW >= MIN_SIDE) || colW < MIN_SIDE) continue;
       const drift = Math.abs(bigW - target) / target;
-      if (drift > DRIFT) continue;
+      if (drift > DRIFT[big.size]) continue;
       // every stacked image at least MIN_SIDE wide
       let ok = true;
       const laid = rows.map(({ row, sum, n }) => {
@@ -120,20 +126,26 @@ export function layoutGallery(items, width, { gap = 16, capH = 24 } = {}) {
 
   for (let i = 0; i < list.length; i++) {
     const it = list[i];
-    if (!isBig(it)) {
+    if (!isBig(it) || (phone && SMALL.has(it.size))) {
       run.push(i);
       continue;
     }
-    flush(false);
     if (phone || it.size === "full") {
+      flush(false);
       blocks.push(fullBlock(list, i, width));
       continue;
     }
     const f = feature(list, i, width, gap, capH);
     if (!f) {
-      blocks.push(fullBlock(list, i, width)); // nothing fits beside it without going under the minimum
+      // nothing fits beside it without going under the minimum: S and M go back into the rows, bigger ones get a row
+      if (SMALL.has(it.size)) run.push(i);
+      else {
+        flush(false);
+        blocks.push(fullBlock(list, i, width));
+      }
       continue;
     }
+    flush(false);
     blocks.push({
       type: "feature",
       side: it.side === "right" ? "right" : "left",

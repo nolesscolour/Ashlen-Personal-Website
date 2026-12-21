@@ -189,7 +189,7 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome
     for (const [i, by] of Object.entries(m)) out[items.indexOf(shown[i])] = by;
     return out;
   }, [items, shown, smart]);
-  const sizeName = { l: "Large", xl: "Extra large", full: "Full width" };
+  const sizeName = { s: "S", m: "M", l: "L", xl: "XL", full: "XXL" };
   const tag = (i, by = moved[i] || 0) =>
     sizeName[items[i]?.size] ? (
       <span className="cms-gtag size">{sizeName[items[i].size]}</span>
