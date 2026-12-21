@@ -2480,3 +2480,74 @@ html.cms-admin section {
   margin-top: 14px;
   max-width: 420px;
 }
+
+/* ---------- Site → Typography ---------- */
+.cms-type-actions {
+  gap: 12px;
+  margin-top: 12px;
+  align-items: center;
+}
+.cms-type-card {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+.cms-type-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.cms-type-name {
+  font-weight: 600;
+  font-size: 15px;
+}
+.cms-type-sample {
+  margin: 16px 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: #111;
+  overflow: hidden;
+}
+.cms-type-sample > div {
+  margin: 0 !important;
+  max-width: none !important;
+}
+.cms-type-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+}
+.cms-type-controls label {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.cms-type-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--ink);
+}
+.cms-type-val {
+  font-size: 11px;
+  color: var(--ink-soft);
+  text-align: right;
+}
+.cms-type-foot {
+  margin-top: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.cms-type .cms-thumb-checks {
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .cms-type-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

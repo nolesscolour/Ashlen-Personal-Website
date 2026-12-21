@@ -35,6 +35,8 @@ import { AboutEditor, ExperimentsEditor, GalleryEditor } from "./Collections";
 import Inspector from "./Inspector";
 import Sidebar from "./ProjectList";
 import { PreviewPane } from "./Preview";
+import TypeEditor from "./TypeEditor";
+import { applyType } from "../lib/typography";
 import { MediaProvider } from "./MediaField";
 import { ThumbHost } from "./ThumbDialog";
 import { UploadHost } from "./UploadFlow";
@@ -58,13 +60,13 @@ const setPref = (k, v) => {
   } catch {}
 };
 
-// ?v=project:<slug> | gallery:<coll> | about
+// ?v=project:<slug> | gallery:<coll> | about | type
 const viewToParam = (v, projects) =>
-  v.kind === "project" ? `project:${projects.find((p) => p._k === v.key)?.slug || ""}` : v.kind === "gallery" ? `gallery:${v.coll}` : "about";
+  v.kind === "project" ? `project:${projects.find((p) => p._k === v.key)?.slug || ""}` : v.kind === "gallery" ? `gallery:${v.coll}` : v.kind === "type" ? "type" : "about";
 const paramToView = (param, projects) => {
   const [kind, rest] = String(param || "").split(":");
   if (kind === "gallery" && GALLERY_COLLS[rest]) return { kind, coll: rest };
-  if (kind === "about") return { kind };
+  if (kind === "about" || kind === "type") return { kind };
   const p = projects.find((x) => x.slug === rest) || projects[0];
   return p ? { kind: "project", key: p._k } : { kind: "about" };
 };
@@ -161,6 +163,11 @@ export default function Admin() {
     });
   }, [load]);
 
+  // the typography you're editing applies across the CMS straight away
+  useEffect(() => {
+    if (doc) applyType(doc.site?.type);
+  }, [doc?.site]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!HOSTED) {
       start();
@@ -209,6 +216,7 @@ export default function Admin() {
         if (!same(stripKeys(doc.gallery?.[c]), was.gallery?.[c]) || !same(doc.gallery?.bg?.[c], was.gallery?.bg?.[c])) out.add(c);
     if (was.experiments !== undefined) out.add("experiments");
     if (was.about !== undefined) out.add("about");
+    if (was.site !== undefined) out.add("site");
     return out;
   }, [doc, saved, dirtyNames]);
 
@@ -572,8 +580,8 @@ export default function Admin() {
       }
     : null;
   const viewTitle =
-    view.kind === "project" ? project?.title || "Untitled" : view.kind === "gallery" ? `Gallery · ${GALLERY_COLLS[view.coll].label}` : "About";
-  const sitePath = view.kind === "project" ? `/work/${project?.slug}` : view.kind === "gallery" ? (view.coll === "craft" ? "/" : `/gallery#${view.coll === "designs" ? "design" : view.coll === "photos" ? "photo" : "experiments"}`) : "/about";
+    view.kind === "project" ? project?.title || "Untitled" : view.kind === "gallery" ? `Gallery · ${GALLERY_COLLS[view.coll].label}` : view.kind === "type" ? "Site · Typography" : "About";
+  const sitePath = view.kind === "type" ? "/" : view.kind === "project" ? `/work/${project?.slug}` : view.kind === "gallery" ? (view.coll === "craft" ? "/" : `/gallery#${view.coll === "designs" ? "design" : view.coll === "photos" ? "photo" : "experiments"}`) : "/about";
   const dir = view.kind === "project" ? (project ? `work/${project.slug}` : "") : view.kind === "gallery" ? LIST_DIR[view.coll] : "about";
   const counts = {
     designs: doc.gallery.designs.length,
@@ -779,6 +787,10 @@ export default function Admin() {
             <div className="cms-page">
               <AboutEditor about={doc.about} ctx={lctx} setAbout={(patch, kind = "type") => commit((d) => ({ ...d, about: { ...d.about, ...patch } }), kind)} />
             </div>
+          ) : view.kind === "type" ? (
+            <div className="cms-page">
+              <TypeEditor site={doc.site} onChange={(site) => commit((d) => ({ ...d, site }), "op")} />
+            </div>
           ) : (
             <div className="cms-empty">Pick something on the left.</div>
           )}
@@ -905,6 +917,7 @@ export default function Admin() {
               nextP={idx > -1 && idx < projects.length - 1 ? projects[idx + 1] : null}
               focusKey={sel}
               focusTick={0}
+              siteType={doc.site?.type}
               onClose={() => setPanel(null)}
             />
           </div>
@@ -1080,7 +1093,7 @@ function GoLiveDialog({ dirty, onClose, onSignedOut }) {
     });
   const count = units ? (info.codeRequired ? units.length : picked.size) : info?.ahead || 0;
   const nothingLeft = info && (units ? !units.length : !info.ahead);
-  const groups = units ? ["Work", "Gallery", "About", "Code"].map((g) => [g, units.filter((u) => u.group === g)]).filter(([, l]) => l.length) : [];
+  const groups = units ? ["Work", "Gallery", "About", "Site", "Code"].map((g) => [g, units.filter((u) => u.group === g)]).filter(([, l]) => l.length) : [];
 
   return (
     <div className="cms-modal" role="dialog" aria-label="Go live" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>

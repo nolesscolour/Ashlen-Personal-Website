@@ -263,9 +263,10 @@ export const keyAll = (c) => ({
   },
   experiments: keyList(c?.experiments),
   about: { ...(c?.about || {}), experience: keyList(c?.about?.experience) },
+  site: c?.site && typeof c.site === "object" ? c.site : { type: {} },
 });
 
-export const CONTENT_NAMES = ["projects", "gallery", "experiments", "about"];
+export const CONTENT_NAMES = ["projects", "gallery", "experiments", "about", "site"];
 
 export const GALLERY_COLLS = {
   designs: { label: "Design", dir: "gallery/designs", hint: "Gallery page, Design tab" },
@@ -362,6 +363,7 @@ export const describeChanges = (before, after) => {
   for (const [k, label] of [["designs", "Gallery: Design"], ["photos", "Gallery: Photo"], ["craft", "Home strip"]])
     if (JSON.stringify(b.gallery?.[k]) !== JSON.stringify(a.gallery?.[k]) || JSON.stringify(b.gallery?.bg?.[k]) !== JSON.stringify(a.gallery?.bg?.[k])) out.push(label);
   if (JSON.stringify(b.experiments) !== JSON.stringify(a.experiments)) out.push("AI Experiments");
+  if (JSON.stringify(b.site) !== JSON.stringify(a.site)) out.push("Typography");
   if (JSON.stringify(b.about) !== JSON.stringify(a.about)) out.push("About page");
   return out;
 };

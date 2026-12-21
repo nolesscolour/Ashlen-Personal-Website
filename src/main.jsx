@@ -2,8 +2,14 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
+import site from "./content/site.json";
+import { applyType } from "./lib/typography";
+
+// typography chosen in the CMS (Site → Typography); empty means the defaults in src/lib/typography.js
+applyType(site?.type);
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 

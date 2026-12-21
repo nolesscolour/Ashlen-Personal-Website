@@ -38,6 +38,7 @@ const FILES = {
   projects: "src/content/projects.json",
   gallery: "src/content/gallery.json",
   experiments: "src/content/experiments.json",
+  site: "src/content/site.json",
   about: "src/content/about.json",
 };
 const DIR_RE = /^(work\/[a-z0-9]+(?:-[a-z0-9]+)*|gallery\/(?:designs|photos|craft|experiments)|about)$/;
@@ -171,6 +172,7 @@ const validate = {
   gallery: (g) => g && !Array.isArray(g) && ["designs", "photos", "craft"].every((k) => Array.isArray(g[k])),
   experiments: (x) => Array.isArray(x) && x.every((e) => e && typeof e.title === "string"),
   about: (a) => a && !Array.isArray(a) && Array.isArray(a.experience),
+  site: (x) => x && typeof x === "object" && !Array.isArray(x) && (x.type == null || (typeof x.type === "object" && !Array.isArray(x.type))),
 };
 
 // Does live (main) have code changes of its own? Commits made by Go live only copy staging's code,
@@ -226,6 +228,7 @@ async function livePlan(mainSha, devSha) {
   for (const [k, label] of [["designs", "Design"], ["photos", "Photo"], ["craft", "Home craft strip"]])
     if (!sameJSON(main.gallery?.[k], dev.gallery?.[k]) || !sameJSON(main.gallery?.bg?.[k], dev.gallery?.bg?.[k]))
       unit({ id: `gallery:${k}`, file: "gallery", label, group: "Gallery", status: "changed", value: dev.gallery?.[k] });
+  if (!sameJSON(main.site, dev.site)) unit({ id: "site", file: "site", label: "Typography", group: "Site", status: "changed", value: dev.site });
   if (!sameJSON(main.experiments, dev.experiments)) unit({ id: "experiments", file: "experiments", label: "AI Experiments", group: "Gallery", status: "changed", value: dev.experiments });
   if (!sameJSON(main.about, dev.about)) unit({ id: "about", file: "about", label: "Bio and experience", group: "About", status: "changed", value: dev.about });
 
@@ -276,7 +279,7 @@ function applyUnits(name, liveVal, stagingVal, ids) {
       }
     return out;
   }
-  return stagingVal; // experiments, about: one item each
+  return stagingVal; // experiments, about, site: one item each
 }
 
 // ---------- handler ----------
@@ -312,6 +315,10 @@ export default async function handler(req, res) {
       const content = {};
       for (const [name, path] of Object.entries(FILES)) {
         const txt = await textAt(path, sha);
+        if (txt == null && name === "site") {
+          content.site = { type: {} }; // added later than the rest: missing just means "use the defaults"
+          continue;
+        }
         if (txt == null) return send(res, 500, { error: `${path} isn't on ${BRANCH} yet. Publish the CMS update to ${BRANCH} first.` });
         content[name] = JSON.parse(txt);
       }
