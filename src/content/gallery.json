@@ -273,6 +273,12 @@
   "craft": [
     {
       "src": "/gallery/designs/test.webp"
+    },
+    {
+      "src": "/gallery/designs/atmosphere.webp"
+    },
+    {
+      "src": "/gallery/designs/pool.webp"
     }
   ],
   "bg": {
