@@ -272,46 +272,7 @@
   ],
   "craft": [
     {
-      "src": "gallery/designs/test.webp",
-      "w": 1200,
-      "h": 900,
-      "caption": "Sadharan Plate"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 02"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 03"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 04"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 05"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 06"
-    },
-    {
-      "src": "",
-      "w": 1200,
-      "h": 900,
-      "caption": "UI 07"
+      "src": "/gallery/designs/test.webp"
     }
   ],
   "bg": {

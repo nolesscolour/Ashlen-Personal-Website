@@ -272,7 +272,7 @@ export const GALLERY_COLLS = {
   designs: { label: "Design", dir: "gallery/designs", hint: "Gallery page, Design tab" },
   experiments: { label: "AI Experiments", hint: "Gallery page, AI Experiments tab" },
   photos: { label: "Photo", dir: "gallery/photos", hint: "Gallery page, Photo tab" },
-  craft: { label: "Home strip", dir: "gallery/craft", hint: "The Craft strip on the Home page" },
+  craft: { label: "Craft strip", dir: "gallery/craft", hint: "The Craft strip on Home, picked from Design and Photo" },
 };
 
 export const makeGalleryItem = (patch = {}) => keyItem({ src: "", w: 1200, h: 900, caption: "", ...patch });

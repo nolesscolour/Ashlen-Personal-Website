@@ -159,7 +159,7 @@ function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and 
 
 // ---------- Gallery: Design, Photo, Home strip ----------
 // Design and Photo use smart rows: "As on site" shows exactly what the site shows, "Your order" is for dragging.
-export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg }) {
+export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome }) {
   const def = GALLERY_COLLS[coll];
   const sensors = useListSensors();
   const smart = coll !== "craft";
@@ -189,7 +189,9 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg }) {
     return out;
   }, [items, shown, smart]);
   const tag = (i, by = moved[i] || 0) =>
-    items[i]?.pin && i > 0 ? (
+    items[i]?.src && onHome?.(items[i].src) ? (
+      <span className="cms-gtag pin">On Home</span>
+    ) : items[i]?.pin && i > 0 ? (
       <span className="cms-gtag pin">Pinned</span>
     ) : by > 0 ? (
       <span className="cms-gtag" title="Moved so its row fits better (on a desktop screen)">moved {by} later</span>
@@ -414,6 +416,88 @@ export function AboutEditor({ about, ctx, setAbout }) {
 
       <div className="cms-about-k">Contact email</div>
       <InlineText className="cms-email" value={about.email} placeholder="you@example.com" onChange={(v) => setAbout({ email: v })} />
+    </div>
+  );
+}
+
+// ---------- Home craft strip: picked from Design and Photo ----------
+// Each pick is { src } pointing at a Gallery image, so the caption and image live in one place.
+const norm = (s) => (s ? (s.startsWith("/") ? s : `/${s}`) : "");
+
+export function CraftEditor({ picks, gallery, ctx, onToggle }) {
+  const sensors = useListSensors();
+  const [picking, setPicking] = useState(false);
+  const pool = [
+    ...(gallery.designs || []).filter((x) => x.src).map((x) => ({ ...x, coll: "Design" })),
+    ...(gallery.photos || []).filter((x) => x.src).map((x) => ({ ...x, coll: "Photo" })),
+  ];
+  const find = (src) => pool.find((x) => norm(x.src) === norm(src));
+  const picked = new Set(picks.map((p) => norm(p.src)));
+
+  return (
+    <div className="cms-coll">
+      <header className="cms-coll-head">
+        <h1>Craft strip</h1>
+        <p className="cms-help">
+          The strip on Home. It shows Gallery images you've marked “Show on Home”, in this order. Drag to reorder. Captions and images come from Design and Photo, so edit them there.
+        </p>
+      </header>
+
+      {picks.length ? (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => over && active.id !== over.id && ctx.reorder(active.id, over.id)}>
+          <SortableContext items={picks.map((x) => x._k)} strategy={rectSortingStrategy}>
+            <div className="cms-craft-grid">
+              {picks.map((p) => {
+                const g = find(p.src);
+                return (
+                  <Sortable key={p._k} id={p._k} className="cms-gtile cms-craft-tile" selected={false}>
+                    <div className="cms-craft-img">
+                      {g ? <img src={resolveSrc(g.src)} alt="" draggable={false} /> : <span className="cms-help">No longer in the Gallery</span>}
+                    </div>
+                    <div className="cms-craft-meta">
+                      <span className="cms-craft-cap">{g ? g.caption || "No caption" : "Missing image"}</span>
+                      {g ? <span className="cms-craft-from">{g.coll}</span> : null}
+                      <button type="button" className="cms-icon" aria-label="Take off Home" title="Take off Home" onClick={() => ctx.remove(p._k)}>
+                        ✕
+                      </button>
+                    </div>
+                  </Sortable>
+                );
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
+      ) : (
+        <p className="cms-callout">Nothing picked yet, so Home hides the strip. Add images from the Gallery below.</p>
+      )}
+
+      <button type="button" className="cms-add-btn" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+        <span aria-hidden="true">{picking ? "−" : "+"}</span> {picking ? "Done adding" : "Add from the Gallery"}
+      </button>
+
+      {picking ? (
+        <div className="cms-craft-pool">
+          {["Design", "Photo"].map((c) => {
+            const list = pool.filter((x) => x.coll === c);
+            return list.length ? (
+              <div key={c}>
+                <div className="cms-ins-k">{c}</div>
+                <div className="cms-craft-pick">
+                  {list.map((x) => {
+                    const on = picked.has(norm(x.src));
+                    return (
+                      <button key={x._k} type="button" className={`cms-craft-opt${on ? " on" : ""}`} aria-pressed={on} onClick={() => onToggle(x.src, !on)} title={x.caption || ""}>
+                        <img src={resolveSrc(x.src)} alt="" loading="lazy" />
+                        <span className="cms-craft-check" aria-hidden="true">{on ? "✓" : "+"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null;
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
