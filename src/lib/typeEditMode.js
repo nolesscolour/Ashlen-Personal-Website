@@ -116,6 +116,7 @@ export function start() {
   window.addEventListener("message", (e) => {
     if (e.origin !== window.location.origin || !e.data) return;
     if (e.data.type === "cms:type-settings") {
+      box.hidden = tag.hidden = true; // text moves when sizes change; the hover box would point at the old spot
       applyType(e.data.settings);
       requestAnimationFrame(report);
     }

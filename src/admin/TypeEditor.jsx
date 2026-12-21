@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { FONTS, RANGES, ROLES, recommended, resolveType, typeWarnings } from "../lib/typography";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DEVICES, FONTS, RANGES, ROLES, baseSizes, recommended, resolveType, typeWarnings } from "../lib/typography";
 
 // Site → Typography, edited on the real pages.
 // TypeCanvas: your site in a frame. Hover shows what kind of text something is; click picks it.
@@ -13,12 +13,25 @@ const PAGES = [
   { id: "about", label: "About", path: () => "/about" },
 ];
 
-export function TypeCanvas({ site, role, onPick, onCounts, projects = [] }) {
+export function TypeCanvas({ site, role, onPick, onCounts, projects = [], device = "desktop", onDevice }) {
   const frame = useRef(null);
   const ready = useRef(false);
   const [page, setPage] = useState("case");
   const [slug, setSlug] = useState(projects[0]?.slug || "");
-  const [device, setDevice] = useState("desktop");
+  const stage = useRef(null);
+  const [room, setRoom] = useState({ w: 1000, h: 700 });
+  useLayoutEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const measure = () => setRoom({ w: el.clientWidth - 32, h: el.clientHeight - 32 });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const dev = DEVICES.find((d) => d.id === device) || DEVICES[0];
+  // the page renders at the real screen width, then shrinks to fit
+  const scale = Math.min(1, room.w / dev.w);
   const def = PAGES.find((p) => p.id === page);
   const src = `${def.path(slug)}?cms-type=1`;
 
@@ -77,23 +90,34 @@ export function TypeCanvas({ site, role, onPick, onCounts, projects = [] }) {
             ))}
           </select>
         ) : null}
-        <div className="cms-seg cms-type-device" role="tablist" aria-label="Screen">
-          {["desktop", "phone"].map((d) => (
-            <button key={d} type="button" role="tab" aria-selected={device === d} className={device === d ? "on" : ""} onClick={() => setDevice(d)}>
-              {d === "desktop" ? "Desktop" : "Phone"}
+        <div className="cms-seg cms-type-device" role="tablist" aria-label="Screen size">
+          {DEVICES.map((d) => (
+            <button key={d.id} type="button" role="tab" aria-selected={device === d.id} className={device === d.id ? "on" : ""} onClick={() => onDevice?.(d.id)} title={`${d.w}px wide`}>
+              {d.label}
             </button>
           ))}
         </div>
-        <span className="cms-help cms-type-hint">Click any text to style it. Shows the published pages with your typography.</span>
+        <span className="cms-help cms-type-hint">
+          Click any text to style it. Showing the published pages with your typography, at {dev.w}px{scale < 1 ? `, shrunk to ${Math.round(scale * 100)}% to fit` : ""}.
+        </span>
       </div>
-      <div className={`cms-type-stage ${device}`}>
-        <iframe ref={frame} key={src} src={src} title="Your site, for styling text" className="cms-type-frame" />
+      <div ref={stage} className="cms-type-stage">
+        <div className="cms-type-fit" style={{ width: dev.w * scale, height: room.h }}>
+          <iframe
+            ref={frame}
+            key={src}
+            src={src}
+            title="Your site, for styling text"
+            className="cms-type-frame"
+            style={{ width: dev.w, height: room.h / scale, transform: `scale(${scale})` }}
+          />
+        </div>
       </div>
     </div>
   );
 }
 
-export function TypeControls({ site, onChange, role, onRole, counts = {} }) {
+export function TypeControls({ site, onChange, role, onRole, counts = {}, device = "desktop" }) {
   const saved = (site && site.type) || {};
   const type = resolveType(saved);
   const warnings = typeWarnings(type);
@@ -136,7 +160,7 @@ export function TypeControls({ site, onChange, role, onRole, counts = {} }) {
               ))}
             </select>
           </label>
-          <Slider label="Size" min={RANGES.k.min} max={RANGES.k.max} step={RANGES.k.step} value={s.k} shown={(v) => `${Math.round(v * 100)}%`} fallback={1} onChange={(v) => set(r.id, { k: v })} />
+          <SizeField role={r.id} k={s.k} device={device} onK={(k) => set(r.id, { k })} />
           {f.w[0] === f.w[1] ? (
             <div className="cms-type-field">
               <span>Weight</span>
@@ -187,5 +211,51 @@ function Slider({ label, min, max, step, value, fallback, shown, onChange }) {
       <input type="range" min={min} max={max} step={step} value={value ?? fallback} onChange={(e) => onChange(+e.target.value)} />
       <span className="cms-mono cms-type-val">{value == null ? "original" : shown(value)}</span>
     </label>
+  );
+}
+
+// Size in pixels on the screen you're viewing. One setting scales every screen size together, so the line
+// underneath shows what it becomes elsewhere. (Stored as a multiplier on the site's own responsive sizes.)
+function SizeField({ role, k, device, onK }) {
+  const base = baseSizes(role);
+  const mult = k ?? 1;
+  if (!base) {
+    return (
+      <Slider label="Size" min={RANGES.k.min} max={RANGES.k.max} step={RANGES.k.step} value={k} shown={(v) => `${Math.round(v * 100)}%`} fallback={1} onChange={onK} />
+    );
+  }
+  const b = base[device] || base.desktop;
+  const px = Math.round(b * mult * 10) / 10;
+  const toK = (v) => Math.min(RANGES.k.max, Math.max(RANGES.k.min, Math.round((v / b) * 1000) / 1000));
+  const min = Math.ceil(b * RANGES.k.min);
+  const max = Math.floor(b * RANGES.k.max);
+  const here = DEVICES.find((d) => d.id === device)?.label || "Desktop";
+  return (
+    <div className="cms-type-size">
+      <label className="cms-type-field">
+        <span>Size</span>
+        <input type="range" min={min} max={max} step={1} value={Math.round(px)} onChange={(e) => onK(toK(+e.target.value))} />
+        <span className="cms-type-px">
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={0.5}
+            value={px}
+            aria-label={`Size in pixels on ${here}`}
+            onChange={(e) => e.target.value !== "" && onK(toK(+e.target.value))}
+          />
+          px
+        </span>
+      </label>
+      <p className="cms-help cms-type-sizes">
+        {k == null ? "Original size. " : ""}
+        {DEVICES.map((d) => (
+          <span key={d.id} className={d.id === device ? "on" : ""}>
+            {d.label} {Math.round(base[d.id] * mult)}
+          </span>
+        ))}
+      </p>
+    </div>
   );
 }

@@ -77,6 +77,7 @@ export default function Admin() {
   const [doc, setDoc] = useState(null);
   const [typeRole, setTypeRole] = useState("title"); // Site → Typography: the kind of text being styled
   const [typeCounts, setTypeCounts] = useState({});
+  const [typeDevice, setTypeDevice] = useState("desktop");
   const [saved, setSaved] = useState({});
   const [view, setViewState] = useState({ kind: "project", key: null });
   const [sel, setSel] = useState(null); // selected block or item _k
@@ -799,6 +800,8 @@ export default function Admin() {
               }}
               onCounts={setTypeCounts}
               projects={doc.projects}
+              device={typeDevice}
+              onDevice={setTypeDevice}
             />
           ) : (
             <div className="cms-empty">Pick something on the left.</div>
@@ -815,7 +818,7 @@ export default function Admin() {
             ctx={ctx}
             lctx={lctx}
             galleryBg={doc?.gallery?.bg || {}}
-            type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts }}
+            type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts, device: typeDevice }}
             toast={toast}
             blockIssues={sel ? issuesByKey.get(sel) || [] : []}
             itemIssues={sel ? issuesByKey.get(sel) || [] : []}
