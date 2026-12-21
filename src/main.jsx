@@ -18,6 +18,10 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 if (window.location.pathname.startsWith("/admin")) {
   import("./admin/mount.jsx").then((m) => m.mount(root));
 } else {
+  // inside the CMS's Typography view: hover and click pick text (its own small file, never loaded otherwise)
+  if (window.self !== window.top && new URLSearchParams(window.location.search).has("cms-type")) {
+    import("./lib/typeEditMode.js").then((m) => m.start());
+  }
   root.render(
     <React.StrictMode>
       <BrowserRouter>

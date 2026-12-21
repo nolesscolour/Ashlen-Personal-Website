@@ -3,12 +3,13 @@ import { BLOCK_TYPES, GALLERY_COLLS, locate, slugify } from "./model";
 import { measure, resolveSrc } from "./api";
 import { askThumb, prepareUpload } from "./ThumbDialog";
 import BgPicker from "./BgPicker";
+import { TypeControls } from "./TypeEditor";
 import { SHAPES, thumbOf } from "../lib/smartRows";
 import { Area, Field } from "./fields";
 import { MediaControls } from "./MediaField";
 
 // Right panel. Shows settings for whatever is selected, or for the page when nothing is.
-export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide, galleryBg = {} }) {
+export default function Inspector({ view, project, block, item, items, ctx, lctx, pageIssues, blockIssues, itemIssues, onPage, onDeleteProject, toast, onHide, galleryBg = {}, type }) {
   let body = null;
   if (view.kind === "project" && project)
     body = block ? (
@@ -20,6 +21,7 @@ export default function Inspector({ view, project, block, item, items, ctx, lctx
     body = item ? <ExperimentSettings key={item._k} x={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <CollInfo coll="experiments" count={items.length} />;
   else if (view.kind === "gallery")
     body = item ? <GalleryItemSettings key={item._k} it={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} smart={view.coll !== "craft"} collBg={galleryBg[view.coll] || ""} /> : <CollInfo coll={view.coll} count={items.length} />;
+  else if (view.kind === "type" && type) body = <TypeControls {...type} />;
   else if (view.kind === "about")
     body = item ? <ExperienceSettings key={item._k} e={item} items={items} lctx={lctx} issues={itemIssues} toast={toast} /> : <AboutInfo />;
 

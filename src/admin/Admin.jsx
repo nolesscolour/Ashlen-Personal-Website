@@ -35,7 +35,7 @@ import { AboutEditor, ExperimentsEditor, GalleryEditor } from "./Collections";
 import Inspector from "./Inspector";
 import Sidebar from "./ProjectList";
 import { PreviewPane } from "./Preview";
-import TypeEditor from "./TypeEditor";
+import { TypeCanvas } from "./TypeEditor";
 import { applyType } from "../lib/typography";
 import { MediaProvider } from "./MediaField";
 import { ThumbHost } from "./ThumbDialog";
@@ -75,6 +75,8 @@ const LIST_DIR = { designs: "gallery/designs", photos: "gallery/photos", craft: 
 
 export default function Admin() {
   const [doc, setDoc] = useState(null);
+  const [typeRole, setTypeRole] = useState("title"); // Site → Typography: the kind of text being styled
+  const [typeCounts, setTypeCounts] = useState({});
   const [saved, setSaved] = useState({});
   const [view, setViewState] = useState({ kind: "project", key: null });
   const [sel, setSel] = useState(null); // selected block or item _k
@@ -727,7 +729,7 @@ export default function Admin() {
 
       <MediaProvider dir={dir}>
         <main
-          className={`cms-canvas${mode === "outline" && view.kind === "project" ? " is-outline" : ""}`}
+          className={`cms-canvas${mode === "outline" && view.kind === "project" ? " is-outline" : ""}${view.kind === "type" ? " is-type" : ""}`}
           onMouseDown={(e) => {
             if (e.target.closest(".cms-gutter, .cms-add, .cms-bulk, .cms-add-btn, .cms-fold, .cms-folded-note, .cms-slash, .cms-bubble")) return;
             const el = e.target.closest(".cms-blk, .cms-gtile, .cms-xtile, .cms-exp");
@@ -788,9 +790,16 @@ export default function Admin() {
               <AboutEditor about={doc.about} ctx={lctx} setAbout={(patch, kind = "type") => commit((d) => ({ ...d, about: { ...d.about, ...patch } }), kind)} />
             </div>
           ) : view.kind === "type" ? (
-            <div className="cms-page">
-              <TypeEditor site={doc.site} onChange={(site) => commit((d) => ({ ...d, site }), "op")} />
-            </div>
+            <TypeCanvas
+              site={doc.site}
+              role={typeRole}
+              onPick={(r) => {
+                setTypeRole(r);
+                setInsOpen(true);
+              }}
+              onCounts={setTypeCounts}
+              projects={doc.projects}
+            />
           ) : (
             <div className="cms-empty">Pick something on the left.</div>
           )}
@@ -806,6 +815,7 @@ export default function Admin() {
             ctx={ctx}
             lctx={lctx}
             galleryBg={doc?.gallery?.bg || {}}
+            type={{ site: doc?.site, onChange: (site) => commit((d) => ({ ...d, site }), "op"), role: typeRole, onRole: setTypeRole, counts: typeCounts }}
             toast={toast}
             blockIssues={sel ? issuesByKey.get(sel) || [] : []}
             itemIssues={sel ? issuesByKey.get(sel) || [] : []}
