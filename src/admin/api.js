@@ -53,9 +53,10 @@ export const resolveSrc = (src) => {
 
 // ---------- content ----------
 // local: { projects, gallery, experiments, about }   hosted: same, plus baseSha (the dev commit it came from)
-export const loadContent = async () => {
+// ref: read the content as it was at an earlier dev commit (hosted only)
+export const loadContent = async (ref) => {
   if (!HOSTED) return { content: await fetch("/__cms/content", { cache: "no-store" }).then(json), baseSha: null };
-  const r = await get("content");
+  const r = await get("content", ref ? `&ref=${ref}` : "");
   return { content: r.content, baseSha: r.baseSha };
 };
 

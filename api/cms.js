@@ -311,7 +311,10 @@ export default async function handler(req, res) {
     if (op === "session") return send(res, 200, { ok: true, branch: BRANCH, repo: REPO });
 
     if (op === "content" && req.method === "GET") {
-      const sha = await headSha();
+      // ?ref=<commit> reads an earlier version (the CMS uses it to bring an old draft up to date)
+      const ref = url.searchParams.get("ref") || "";
+      if (ref && !/^[0-9a-f]{40}$/.test(ref)) return send(res, 400, { error: "Invalid ref" });
+      const sha = ref || (await headSha());
       const content = {};
       for (const [name, path] of Object.entries(FILES)) {
         const txt = await textAt(path, sha);
@@ -385,7 +388,8 @@ export default async function handler(req, res) {
           const [a, b] = await Promise.all([fileAt(FILES[n], baseSha), fileAt(FILES[n], head)]);
           if ((a && a.sha) !== (b && b.sha))
             return send(res, 409, {
-              error: `${FILES[n]} changed on GitHub since you opened the CMS (maybe from the local CMS). Your draft is kept: reload to see the newer version, then redo the change.`,
+              error: `${FILES[n]} changed on GitHub since your draft started.`,
+              conflict: n,
             });
         }
       }
