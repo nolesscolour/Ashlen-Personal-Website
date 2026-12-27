@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cropStyle, layoutRows } from "../lib/smartRows";
+import { srcSet } from "../lib/tiles";
 
 const GAP = 16;
 const EDGE = 0.2; // share of the tile at each end where the pan is already at its limit
@@ -21,7 +22,7 @@ function useWidth(ref) {
 }
 
 // A cropped tile slides to show the rest of the image as the cursor moves across it
-function Tile({ it, tile, src, onOpen, label, extra, selected }) {
+function Tile({ it, tile, src, resolve, onOpen, label, extra, selected }) {
   const t = tile.thumb;
   const img = useRef(null);
   const [broken, setBroken] = useState(false);
@@ -72,7 +73,7 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
             onError={() => setBroken(true)}
           />
         ) : src && !broken ? (
-          <img ref={img} src={src} alt={it.caption || ""} loading="lazy" draggable={false} style={cropStyle(t)} onLoad={() => setLoadedSrc(src)} onError={() => setBroken(true)} />
+          <img ref={img} src={src} srcSet={srcSet(it, resolve)} sizes={`${Math.ceil(Math.max(tile.width, tile.height * (it.w / it.h || 1)))}px`} alt={it.caption || ""} loading="lazy" draggable={false} style={cropStyle(t)} onLoad={() => setLoadedSrc(src)} onError={() => setBroken(true)} />
         ) : (
           <span className="sg-ph">{it.caption || "image"}</span>
         )}
@@ -107,6 +108,7 @@ export default function SmartGallery({ items, onOpen, resolve = (s) => s, extra,
                 it={it}
                 tile={tile}
                 src={it.src ? resolve(it.src) : ""}
+                resolve={resolve}
                 onOpen={() => onOpen?.(tile.index)}
                 label={labelFor ? labelFor(it, tile.index) : `Open ${it.caption || `image ${tile.index + 1}`}`}
                 extra={extra ? extra(tile.index, moved[tile.index] || 0) : null}

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ACCEPT, HOSTED, fmtBytes, listMedia, resolveSrc, uploadFile, weight } from "./api";
 import { askConvert, showProgress } from "./UploadFlow";
+import { makeTiles } from "./tiles";
 export { ACCEPT };
 
 // Files already uploaded for the current project, shared by every image slot.
@@ -44,6 +45,8 @@ export function useUploader(onDone, toast, prepare) {
     const prog = showProgress(file.name);
     try {
       const res = await uploadFile(dir, file, prog.set);
+      // gallery images: tile-size copies, and always replace any the old image had
+      if (prepare && extra) extra = { ...extra, tiles: await makeTiles(dir, file, res.src) };
       await refresh();
       prog.done();
       onDone(res.src, extra);

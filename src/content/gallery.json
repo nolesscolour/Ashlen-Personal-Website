@@ -4,7 +4,12 @@
       "src": "/gallery/designs/test.webp",
       "w": 2000,
       "h": 2000,
-      "caption": "Booking UI"
+      "caption": "Booking UI",
+      "tiles": {
+        "800": "/gallery/designs/test-800.webp",
+        "1200": "/gallery/designs/test-1200.webp",
+        "1600": "/gallery/designs/test-1600.webp"
+      }
     },
     {
       "src": "/gallery/designs/ghhtitled.webp",
@@ -13,6 +18,9 @@
       "caption": "",
       "thumb": {
         "shape": "2:3"
+      },
+      "tiles": {
+        "800": "/gallery/designs/ghhtitled-800.webp"
       }
     },
     {
@@ -22,6 +30,9 @@
       "caption": "",
       "thumb": {
         "shape": "1:1"
+      },
+      "tiles": {
+        "800": "/gallery/designs/nft-800.webp"
       }
     },
     {
@@ -33,6 +44,10 @@
         "shape": "2:3",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/facebook-image-5-800.webp",
+        "1200": "/gallery/designs/facebook-image-5-1200.webp"
       }
     },
     {
@@ -42,6 +57,11 @@
       "caption": "",
       "thumb": {
         "shape": "1:1"
+      },
+      "tiles": {
+        "800": "/gallery/designs/atmosphere-800.webp",
+        "1200": "/gallery/designs/atmosphere-1200.webp",
+        "1600": "/gallery/designs/atmosphere-1600.webp"
       }
     },
     {
@@ -53,13 +73,22 @@
         "shape": "2:3",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/facebook-image-71956039-800.webp",
+        "1200": "/gallery/designs/facebook-image-71956039-1200.webp"
       }
     },
     {
       "src": "/brand/end-page.webp",
       "w": 3840,
       "h": 1060,
-      "caption": "Opal concept"
+      "caption": "Opal concept",
+      "tiles": {
+        "800": "/brand/end-page-800.webp",
+        "1200": "/brand/end-page-1200.webp",
+        "1600": "/brand/end-page-1600.webp"
+      }
     },
     {
       "src": "/gallery/designs/free-tote-bag-mockup-1.webp",
@@ -68,6 +97,11 @@
       "caption": "",
       "thumb": {
         "shape": "4:3"
+      },
+      "tiles": {
+        "800": "/gallery/designs/free-tote-bag-mockup-1-800.webp",
+        "1200": "/gallery/designs/free-tote-bag-mockup-1-1200.webp",
+        "1600": "/gallery/designs/free-tote-bag-mockup-1-1600.webp"
       }
     },
     {
@@ -77,6 +111,9 @@
       "caption": "",
       "thumb": {
         "shape": "2:3"
+      },
+      "tiles": {
+        "800": "/gallery/designs/facebook-image-7-800.webp"
       }
     },
     {
@@ -86,6 +123,11 @@
       "caption": "",
       "thumb": {
         "shape": "1:1"
+      },
+      "tiles": {
+        "800": "/gallery/designs/pool-800.webp",
+        "1200": "/gallery/designs/pool-1200.webp",
+        "1600": "/gallery/designs/pool-1600.webp"
       }
     },
     {
@@ -97,6 +139,10 @@
         "shape": "2:3",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/jazz-800.webp",
+        "1200": "/gallery/designs/jazz-1200.webp"
       }
     },
     {
@@ -108,6 +154,11 @@
         "shape": "16:9",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/facebook-image-2-800.webp",
+        "1200": "/gallery/designs/facebook-image-2-1200.webp",
+        "1600": "/gallery/designs/facebook-image-2-1600.webp"
       }
     },
     {
@@ -117,6 +168,9 @@
       "caption": "",
       "thumb": {
         "shape": "1:1"
+      },
+      "tiles": {
+        "800": "/gallery/designs/img-7598-800.webp"
       }
     },
     {
@@ -128,6 +182,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/8-800.webp",
+        "1200": "/gallery/designs/8-1200.webp",
+        "1600": "/gallery/designs/8-1600.webp"
       }
     },
     {
@@ -139,6 +198,10 @@
         "shape": "9:16",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/designs/png-to-webp-9-800.webp",
+        "1200": "/gallery/designs/png-to-webp-9-1200.webp"
       }
     },
     {
@@ -148,6 +211,11 @@
       "caption": "",
       "thumb": {
         "shape": "1:1"
+      },
+      "tiles": {
+        "800": "/gallery/designs/tif-to-webp-800.webp",
+        "1200": "/gallery/designs/tif-to-webp-1200.webp",
+        "1600": "/gallery/designs/tif-to-webp-1600.webp"
       }
     }
   ],
@@ -156,7 +224,12 @@
       "src": "/gallery/photos/diksha-1.webp",
       "w": 3952,
       "h": 4611,
-      "caption": "Diksha"
+      "caption": "Diksha",
+      "tiles": {
+        "800": "/gallery/photos/diksha-1-800.webp",
+        "1200": "/gallery/photos/diksha-1-1200.webp",
+        "1600": "/gallery/photos/diksha-1-1600.webp"
+      }
     },
     {
       "src": "/gallery/photos/dsc-1088.webp",
@@ -165,6 +238,11 @@
       "caption": "",
       "thumb": {
         "shape": "3:2"
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-1088-800.webp",
+        "1200": "/gallery/photos/dsc-1088-1200.webp",
+        "1600": "/gallery/photos/dsc-1088-1600.webp"
       }
     },
     {
@@ -176,6 +254,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-2619-800.webp",
+        "1200": "/gallery/photos/dsc-2619-1200.webp",
+        "1600": "/gallery/photos/dsc-2619-1600.webp"
       }
     },
     {
@@ -185,6 +268,10 @@
       "caption": "Lisa",
       "thumb": {
         "shape": "2:3"
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-6457-800.webp",
+        "1200": "/gallery/photos/dsc-6457-1200.webp"
       }
     },
     {
@@ -194,6 +281,11 @@
       "caption": "",
       "thumb": {
         "shape": "3:2"
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-2103-800.webp",
+        "1200": "/gallery/photos/dsc-2103-1200.webp",
+        "1600": "/gallery/photos/dsc-2103-1600.webp"
       }
     },
     {
@@ -205,6 +297,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-1236-800.webp",
+        "1200": "/gallery/photos/dsc-1236-1200.webp",
+        "1600": "/gallery/photos/dsc-1236-1600.webp"
       }
     },
     {
@@ -216,6 +313,11 @@
         "shape": "16:9",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/gfgfggdhgd-800.webp",
+        "1200": "/gallery/photos/gfgfggdhgd-1200.webp",
+        "1600": "/gallery/photos/gfgfggdhgd-1600.webp"
       }
     },
     {
@@ -227,6 +329,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-2294-800.webp",
+        "1200": "/gallery/photos/dsc-2294-1200.webp",
+        "1600": "/gallery/photos/dsc-2294-1600.webp"
       }
     },
     {
@@ -236,6 +343,10 @@
       "caption": "",
       "thumb": {
         "shape": "2:3"
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-6353-800.webp",
+        "1200": "/gallery/photos/dsc-6353-1200.webp"
       }
     },
     {
@@ -247,6 +358,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-9769-800.webp",
+        "1200": "/gallery/photos/dsc-9769-1200.webp",
+        "1600": "/gallery/photos/dsc-9769-1600.webp"
       }
     },
     {
@@ -256,6 +372,10 @@
       "caption": "",
       "thumb": {
         "shape": "2:3"
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-5121-800.webp",
+        "1200": "/gallery/photos/dsc-5121-1200.webp"
       }
     },
     {
@@ -267,6 +387,11 @@
         "shape": "4:5",
         "x": 0.5,
         "y": 0.5
+      },
+      "tiles": {
+        "800": "/gallery/photos/dsc-3683-800.webp",
+        "1200": "/gallery/photos/dsc-3683-1200.webp",
+        "1600": "/gallery/photos/dsc-3683-1600.webp"
       }
     }
   ],
