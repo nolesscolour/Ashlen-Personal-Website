@@ -4,6 +4,7 @@ import Lightbox from "../components/Lightbox";
 import SmartGallery from "../components/SmartGallery";
 import { designs, photos, galleryBg } from "../data/gallery";
 import { bgOf } from "../lib/smartRows";
+import SkelImg from "../components/SkelImg";
 import { experiments } from "../data/experiments";
 
 const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
@@ -82,7 +83,7 @@ export default function Gallery() {
               const inner = (
                 <>
                   {x.thumb ? (
-                    <img src={x.thumb} alt={x.title} className="work-cover" loading="lazy" />
+                    <SkelImg src={x.thumb} alt={x.title} className="work-cover" loading="lazy" />
                   ) : (
                     <div className="work-cover work-ph">{x.title}</div>
                   )}

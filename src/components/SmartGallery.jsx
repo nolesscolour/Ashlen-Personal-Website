@@ -25,6 +25,13 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
   const t = tile.thumb;
   const img = useRef(null);
   const [broken, setBroken] = useState(false);
+  // skeleton until the image arrives; an image already in the browser's cache shows straight away
+  const [loadedSrc, setLoadedSrc] = useState(null);
+  const loading = !!src && !broken && it.type !== "video" && loadedSrc !== src;
+  useEffect(() => {
+    const el = img.current;
+    if (el && el.complete && el.naturalWidth) setLoadedSrc(src);
+  }, [src]);
   useEffect(() => setBroken(false), [src]);
 
   const pan = (e) => {
@@ -51,7 +58,7 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
       onPointerLeave={reset}
       aria-label={label}
     >
-      <span className={`sg-media${t.pans ? " pans" : ""}`} style={{ height: tile.height, background: it.bg || undefined }}>
+      <span className={`sg-media${t.pans ? " pans" : ""}${loading ? " skel" : ""}`} style={{ height: tile.height, background: it.bg || undefined }}>
         {src && !broken && it.type === "video" ? (
           <video
             src={src}
@@ -65,7 +72,7 @@ function Tile({ it, tile, src, onOpen, label, extra, selected }) {
             onError={() => setBroken(true)}
           />
         ) : src && !broken ? (
-          <img ref={img} src={src} alt={it.caption || ""} loading="lazy" draggable={false} style={cropStyle(t)} onError={() => setBroken(true)} />
+          <img ref={img} src={src} alt={it.caption || ""} loading="lazy" draggable={false} style={cropStyle(t)} onLoad={() => setLoadedSrc(src)} onError={() => setBroken(true)} />
         ) : (
           <span className="sg-ph">{it.caption || "image"}</span>
         )}

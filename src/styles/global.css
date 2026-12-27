@@ -392,7 +392,7 @@ footer img {
   user-select: none;
 }
 .sg-media.pans img {
-  transition: object-position 0.35s ease-out;
+  transition: object-position 0.35s ease-out, opacity 0.25s ease;
 }
 .sg-ph {
   display: flex;
@@ -1879,4 +1879,48 @@ body {
   letter-spacing: var(--t-ui-ls, 0.06em);
   text-transform: uppercase;
   white-space: pre;
+}
+
+/* skeleton while an image loads: a soft sweep over the tile's own background, then the image fades in */
+.sg-media img,
+.skel-box img {
+  transition: opacity 0.25s ease;
+}
+.skel img {
+  opacity: 0;
+}
+.skel-box {
+  position: relative;
+  display: block;
+}
+.skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.65) 50%, transparent 70%) 0 0 / 250% 100% no-repeat;
+  animation: skel-sweep 1.4s ease-in-out infinite;
+}
+/* its own grey while loading, whatever the tile's background colour (white tiles would hide it) */
+.sg-media.skel,
+.skel-box.skel {
+  background: #eeeeec !important;
+}
+@keyframes skel-sweep {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel::after {
+    animation: none;
+    background: rgba(255, 255, 255, 0.25);
+  }
+  .sg-media img,
+  .skel-box img {
+    transition: none;
+  }
 }
