@@ -13,6 +13,7 @@ import BgPicker from "./BgPicker";
 import { prepareUpload } from "./ThumbDialog";
 import { toWebp } from "./convert";
 import { askConvert, showProgress } from "./UploadFlow";
+import { makeTiles } from "./tiles";
 
 // Editors for the Gallery tabs, the Home strip, AI Experiments and the About page.
 // ctx (from Admin): selectedKey, select, update(key, patch, kind), reorder(from, to), append(items), toast, setActiveEditor
@@ -108,8 +109,9 @@ function BulkAdd({ onAdd, toast, label = "Drop images here to add them (PNG and 
       const prog = showProgress(list.length > 1 ? `${f.name} (${i + 1} of ${list.length})` : f.name);
       try {
         const res = await uploadFile(dir, f, prog.set);
+        const tiles = withThumbs ? await makeTiles(dir, f, res.src) : undefined;
         prog.done();
-        if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}) });
+        if (extra) added.push({ src: res.src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}), ...(tiles ? { tiles } : {}) });
         else {
           const size = await measure(res.src);
           added.push({ src: res.src, w: size?.[0] || 1200, h: size?.[1] || 900 });
@@ -257,8 +259,8 @@ export function GalleryEditor({ coll, items, ctx, collBg = "", setCollBg, onHome
                         imgStyle={smart ? cropStyle(t) : undefined}
                         prepare={smart ? prepareAt(i) : undefined}
                         onSrc={async (src, extra) => {
-                          if (extra) return ctx.update(it._k, { src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}) }, "op");
-                          ctx.update(it._k, { src }, "op");
+                          if (extra) return ctx.update(it._k, { src, w: extra.w, h: extra.h, thumb: extra.thumb, ...(extra.bg ? { bg: extra.bg } : {}), tiles: extra.tiles }, "op");
+                          ctx.update(it._k, { src, tiles: undefined }, "op");
                           const size = await measure(src);
                           if (size) ctx.update(it._k, { w: size[0], h: size[1] }, "op");
                         }}
