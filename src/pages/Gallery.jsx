@@ -59,7 +59,8 @@ export default function Gallery() {
         </header>
       </div>
 
-      <div ref={barRef} className={`gal-tabbar${barStuck ? " is-stuck" : ""}`}>
+      <div ref={barRef} className="stuck-marker" aria-hidden="true" />
+      <div className={`gal-tabbar${barStuck ? " is-stuck" : ""}`}>
         <div className="gal-tabbar-inner">
           <div className="tabs">
             {TABS.map((t) => (
