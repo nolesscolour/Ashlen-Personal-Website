@@ -5,6 +5,7 @@ import SmartGallery from "../components/SmartGallery";
 import { designs, photos, galleryBg } from "../data/gallery";
 import { bgOf } from "../lib/smartRows";
 import SkelImg from "../components/SkelImg";
+import useStuck from "../lib/useStuck";
 import { experiments } from "../data/experiments";
 
 const isLive = (url) => typeof url === "string" && /^https?:\/\//.test(url);
@@ -19,6 +20,7 @@ const TABS = [
 ];
 
 export default function Gallery() {
+  const [barRef, barStuck] = useStuck();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const fromHash = (hash || "").replace("#", "");
@@ -57,7 +59,7 @@ export default function Gallery() {
         </header>
       </div>
 
-      <div className="gal-tabbar">
+      <div ref={barRef} className={`gal-tabbar${barStuck ? " is-stuck" : ""}`}>
         <div className="gal-tabbar-inner">
           <div className="tabs">
             {TABS.map((t) => (

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { projects } from "../data/projects";
+import useStuck from "../lib/useStuck";
 
 function GridIcon() {
   return (
@@ -23,6 +24,7 @@ function ListIcon() {
 }
 
 export default function Work() {
+  const [barRef, barStuck] = useStuck();
   const [view, setViewRaw] = useState("grid"); // grid | list
   const setView = (v) => {
     setViewRaw(v);
@@ -52,7 +54,7 @@ export default function Work() {
       </div>
 
       {/* sticky bar: section title left, view icons right */}
-      <div className="work-bar">
+      <div ref={barRef} className={`work-bar${barStuck ? " is-stuck" : ""}`}>
         <div className="work-bar-inner">
           <span className="work-bar-title">Projects</span>
           <div className="work-switch">
