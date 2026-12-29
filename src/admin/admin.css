@@ -186,14 +186,6 @@ html.cms-admin section {
   font-weight: 600;
   color: var(--ink);
 }
-
-/* formatting toolbar */
-.cms-format {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
 .cms-tool {
   min-width: 30px;
   height: 30px;
@@ -218,28 +210,6 @@ html.cms-admin section {
   height: 18px;
   margin: 0 6px;
   background: var(--line);
-}
-.cms-linkbox {
-  position: absolute;
-  top: 38px;
-  left: 0;
-  display: flex;
-  gap: 6px;
-  width: 420px;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-  z-index: 30;
-}
-.cms-linkbox input {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
 }
 
 /* ================= buttons ================= */
@@ -363,7 +333,6 @@ html.cms-admin section {
   background: var(--ink);
   color: var(--paper);
 }
-.cms-proj.active .cms-proj-slug,
 .cms-proj.active .cms-handle {
   color: #8f8f8f !important;
 }
@@ -393,15 +362,6 @@ html.cms-admin section {
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.cms-proj-slug {
-  display: block;
-  overflow: hidden;
-  font-family: var(--mono);
-  font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--ink-soft);
 }
 .cms-projects .cms-btn.full {
   width: 100%;
@@ -471,9 +431,6 @@ html.cms-admin section {
 .cms-inline::placeholder {
   color: #c2c2c0;
   opacity: 1;
-}
-.cms-meta-cell {
-  min-width: 200px;
 }
 
 /* body text */
@@ -1194,10 +1151,6 @@ html.cms-admin section {
 }
 .cms-top-right a.cms-btn {
   text-decoration: none;
-}
-.cms-ins-hide {
-  float: right;
-  margin: 12px 10px 0 0;
 }
 
 /* ================= folding: page head, sections, outline ================= */
@@ -2132,16 +2085,6 @@ html.cms-admin section {
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.cms-thumb-zoom {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-}
-.cms-thumb-zoom input {
-  flex: 1;
-  accent-color: var(--ink);
 }
 .cms-thumb-row-inner {
   display: flex;

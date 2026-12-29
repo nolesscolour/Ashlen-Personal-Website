@@ -31,15 +31,9 @@ export const logout = () => post("logout");
 // ---------- images uploaded online but not published yet ----------
 // path -> { sha, bytes, src }
 let pending = {};
-const listeners = new Set();
 export const getPending = () => pending;
 export const setPending = (next) => {
   pending = next || {};
-  listeners.forEach((f) => f());
-};
-export const onPending = (f) => {
-  listeners.add(f);
-  return () => listeners.delete(f);
 };
 
 // What an <img> should load for a src like "/gallery/photos/x.webp".
