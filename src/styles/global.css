@@ -2138,3 +2138,25 @@ footer { margin-top: 48px; }
     color: #ffffff;
   }
 }
+
+/* text selection: off on the public site, except email addresses and form fields */
+html.site body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.site a[href^="mailto:"],
+html.site a[href^="mailto:"] *,
+html.site input,
+html.site textarea,
+html.site select,
+html.site [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* so dragging across an email selects it instead of dragging the link away */
+html.site a[href^="mailto:"] {
+  -webkit-user-drag: none;
+}
+/* the 48px tap area sits behind email text, so the address itself can still be selected */
+html.site a[href^="mailto:"].inline-link { z-index: 0; }
+html.site a[href^="mailto:"].inline-link::after { z-index: -1; }

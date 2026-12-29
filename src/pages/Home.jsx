@@ -53,7 +53,7 @@ export default function Home() {
               <a className="btn btn-solid" href="/resume.pdf" target="_blank" rel="noopener">
                 Download résumé
               </a>
-              <a className="btn btn-outline" href="mailto:hi@ashlen.studio">
+              <a className="btn btn-outline" href="mailto:hi@ashlen.studio" draggable="false">
                 Get in touch
               </a>
             </div>
@@ -120,7 +120,7 @@ export default function Home() {
         <section className="contact">
           <div className="line">
             Let's build something for the world.{" "}
-            <a className="inline-link" href="mailto:hi@ashlen.studio">
+            <a className="inline-link" href="mailto:hi@ashlen.studio" draggable="false">
               hi@ashlen.studio
             </a>
           </div>
