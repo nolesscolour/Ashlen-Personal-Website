@@ -44,6 +44,13 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
     return () => play("close");
   }, [open]);
 
+  // a tick for every image change while open: arrows, arrow keys and swipes alike
+  const shownIdx = useRef(null);
+  useEffect(() => {
+    if (open && shownIdx.current !== null && shownIdx.current !== index) play("tab");
+    shownIdx.current = open ? index : null;
+  }, [open, index]);
+
   useEffect(() => {
     if (!open) return;
     returnTo.current = document.activeElement;
@@ -265,7 +272,7 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
         )}
       </div>
 
-      <div className="lb-bar" data-sound="tab" onClick={(e) => e.stopPropagation()}>
+      <div className="lb-bar" data-sound="none" onClick={(e) => e.stopPropagation()}>
         <button className="lb-arrow" onClick={(e) => { e.stopPropagation(); onPrev(); }} aria-label="Previous">‹</button>
         {cur.caption && <span className="lb-bar-cap">{cur.caption}</span>}
         <button className="lb-arrow" onClick={(e) => { e.stopPropagation(); onNext(); }} aria-label="Next">›</button>

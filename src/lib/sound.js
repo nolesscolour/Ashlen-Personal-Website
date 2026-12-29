@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 // On by default; a visitor who turns them off stays off (kept in localStorage, "sound").
 // Picked on the sound board: open image = shutter, close image / links = paper tap,
 // menu = drawer open / shut, tabs = pencil tap, buttons = key, theme switch = light switch.
-// Scrolling is silent.
+// Scrolling: a low, quiet tick about every 120px, like a scroll wheel notch.
+// Browsing in the viewer (arrows, keys, swipe): pencil tap.
 
 const KEY = "sound";
 let ac = null;
@@ -105,6 +106,11 @@ const SOUNDS = {
     noise(c, { t: 0.045, dur: 0.008, type: "highpass", f: 3000, q: 0.6, gain: 0.16 });
     modes(c, { freqs: [1180], decays: [0.02], gains: [0.08] });
   },
+  scroll: (c) => {
+    // scroll wheel notch: low, soft, short
+    modes(c, { freqs: [165, 410], decays: [0.045, 0.02], gains: [0.16, 0.04] });
+    noise(c, { dur: 0.007, type: "lowpass", f: 1100, q: 0.6, gain: 0.07 });
+  },
   mode: (c) => {
     // wall light switch
     noise(c, { dur: 0.006, type: "highpass", f: 3000, gain: 0.45 });
@@ -173,5 +179,24 @@ export function installClickSounds() {
       if (s) play(s);
     },
     true
+  );
+
+  // scroll ticks: one per ~120px, never faster than every 45ms so a fast fling doesn't rattle.
+  // They wait for the first click or tap: browsers keep audio locked until then.
+  let lastY = window.scrollY;
+  let lastT = 0;
+  window.addEventListener(
+    "scroll",
+    () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) < 120) return;
+      lastY = y;
+      if (!enabled || !ac || ac.state !== "running") return;
+      const now = performance.now();
+      if (now - lastT < 45) return;
+      lastT = now;
+      play("scroll");
+    },
+    { passive: true }
   );
 }
