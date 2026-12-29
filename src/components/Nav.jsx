@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { useTheme } from "../lib/theme";
 import { projectBySlug } from "../data/projects";
 
 // Desktop strip. "Ashlen" goes home.
@@ -29,7 +30,22 @@ const readProgress = () => {
   return max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0;
 };
 
+const ThemeIcon = ({ dark }) =>
+  dark ? (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="3.2" fill="currentColor" />
+      <g stroke="currentColor" strokeWidth="1.3" strokeLinecap="square">
+        <path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3" />
+      </g>
+    </svg>
+  ) : (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7Z" fill="currentColor" />
+    </svg>
+  );
+
 export default function Nav() {
+  const [theme, toggleTheme] = useTheme();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -175,6 +191,15 @@ export default function Nav() {
           </nav>
 
           <div className="dnav-actions">
+            <button
+              type="button"
+              className="dnav-btn dnav-icon"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              <ThemeIcon dark={theme === "dark"} />
+            </button>
             <a className="dnav-btn dnav-btn-solid" href={RESUME} target="_blank" rel="noopener">
               Résumé
               <span aria-hidden="true">↗</span>
@@ -272,6 +297,10 @@ export default function Nav() {
             </nav>
 
             <div className="nav-foot">
+              <button type="button" className="nav-theme" onClick={toggleTheme}>
+                <ThemeIcon dark={theme === "dark"} />
+                {theme === "dark" ? "Light mode" : "Dark mode"}
+              </button>
               <div className="nav-legal">© {year} Ashlen. All rights reserved.</div>
               <div className="nav-socials">
                 {socials.map((s) => (

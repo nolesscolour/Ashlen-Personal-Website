@@ -15,4 +15,40 @@
 
   --sans: "DM Sans", system-ui, sans-serif;
   --mono: "DM Mono", monospace;
+
+  /* surfaces and quiet greys (the dark theme swaps these) */
+  --green-text: var(--green); /* green used as text or lines */
+  --ph: #f1f1f1; /* image placeholders and empty tiles */
+  --ph-ink: #aeaeae; /* text on placeholders */
+  --hover: #f4f4f4; /* row and menu hover */
+  --faint: #c4c4c4; /* ticks, disabled marks */
+  --faint-2: #8a8a8a; /* small secondary text */
+  --glass: rgba(255, 255, 255, 0.86);
+  --glass-strong: rgba(255, 255, 255, 0.96);
+  --shadow: rgba(0, 0, 0, 0.18);
+  --skel: #eeeeec;
+  --skel-sweep: rgba(255, 255, 255, 0.65);
+  color-scheme: light;
+}
+
+/* dark theme: set on <html data-theme="dark"> before the page draws (see index.html) */
+:root[data-theme="dark"] {
+  --paper: #111111;
+  --ink: #ededed;
+  --ink-soft: #9b9b9b; /* 6.6:1 on #111 */
+  --ink-muted: #9b9b9b;
+  --hair: #262626;
+  --grid: #1a1a1a;
+  --green-text: #6fbf95; /* the dark green is unreadable on black */
+  --ph: #1c1c1c;
+  --ph-ink: #5c5c5c;
+  --hover: #1b1b1b;
+  --faint: #4a4a4a;
+  --faint-2: #8a8a8a;
+  --glass: rgba(17, 17, 17, 0.86);
+  --glass-strong: rgba(17, 17, 17, 0.96);
+  --shadow: rgba(0, 0, 0, 0.55);
+  --skel: #1c1c1c;
+  --skel-sweep: rgba(255, 255, 255, 0.06);
+  color-scheme: dark;
 }

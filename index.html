@@ -6,6 +6,15 @@
     <title>Ashlen Singh · Designer</title>
     <meta name="description" content="Ashlen Singh, product designer. I design and build digital products, taming enterprise tools and the interfaces people use." />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // light or dark before the page draws: the visitor's choice, else their device
+      try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = t;
+        if (t === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#111111");
+      } catch (e) {}
+    </script>
     <link rel="canonical" href="https://ashlendesign.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ashlen Singh" />
