@@ -203,7 +203,7 @@ section {
   justify-content: center;
   font-family: var(--t-meta-font, var(--mono));
   font-size: calc(11px * var(--t-meta-k, 1));
-  letter-spacing: var(--t-meta-ls, 0.06em);
+  letter-spacing: var(--t-meta-ls, 0);
   color: #aeaeae;
   font-weight: var(--t-meta-w, inherit);
   line-height: var(--t-meta-lh, inherit);
@@ -247,8 +247,7 @@ section {
 .cf-label {
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(11px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.08em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   color: var(--ink-soft);
   margin-bottom: 8px;
   font-weight: var(--t-ui-w, inherit);
@@ -278,8 +277,7 @@ section {
   color: var(--ink);
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(13px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.08em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   padding: 18px;
   cursor: pointer;
   transition: background 0.25s ease, color 0.25s ease;
@@ -777,8 +775,7 @@ footer img {
 .work-row-head {
   font-family: var(--t-meta-font, var(--mono));
   font-size: calc(11px * var(--t-meta-k, 1));
-  letter-spacing: var(--t-meta-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-meta-ls, 0);
   color: var(--ink-soft);
   border-bottom: 1px solid var(--ink);
   font-weight: var(--t-meta-w, inherit);
@@ -847,8 +844,7 @@ footer img {
 .btn {
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(12px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   padding: 12px 22px;
   border: 1px solid var(--ink);
   transition: background 0.2s, color 0.2s;
@@ -1042,7 +1038,6 @@ footer img {
     font-family: var(--t-ui-font, var(--mono));
     font-size: calc(26px * var(--t-ui-k, 1));
     letter-spacing: var(--t-ui-ls, 0);
-    text-transform: uppercase;
     transition: border-color 0.18s, color 0.18s;
   }
   .nav-link:hover {
@@ -1074,7 +1069,6 @@ footer img {
     color: var(--paper);
     font-family: var(--t-ui-font, var(--mono));
     font-size: calc(13px * var(--t-ui-k, 1));
-    text-transform: uppercase;
     transition: border-color 0.18s;
   }
   .nav-socials a:hover {
@@ -1359,7 +1353,7 @@ body {
 .logo-ph {
   font-family: var(--t-meta-font, var(--mono));
   font-size: calc(11px * var(--t-meta-k, 1));
-  letter-spacing: var(--t-meta-ls, 0.06em);
+  letter-spacing: var(--t-meta-ls, 0);
   color: #c4c4c4;
   font-weight: var(--t-meta-w, inherit);
   line-height: var(--t-meta-lh, inherit);
@@ -1409,8 +1403,7 @@ body {
 .secrail-pill {
   font-family: var(--t-meta-font, var(--mono));
   font-size: calc(11px * var(--t-meta-k, 1));
-  letter-spacing: var(--t-meta-ls, 0.04em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-meta-ls, 0);
   color: var(--paper);
   padding: 5px 10px;
   white-space: nowrap;
@@ -1474,8 +1467,7 @@ body {
 }
 .proj-meta-k {
   color: var(--ink);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--t-meta-ls, 0);
   font-size: 13px;
   margin-bottom: 4px;
 }
@@ -1502,8 +1494,7 @@ body {
   margin-bottom: 12px;
   font-family: var(--t-meta-font, var(--mono));
   font-size: calc(14px * var(--t-meta-k, 1));
-  text-transform: uppercase;
-  letter-spacing: var(--t-meta-ls, 0.14em);
+  letter-spacing: var(--t-meta-ls, 0);
   color: var(--ink-soft);
   font-weight: var(--t-meta-w, inherit);
   line-height: var(--t-meta-lh, inherit);
@@ -1712,8 +1703,7 @@ body {
   gap: 36px;
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(12px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   font-weight: var(--t-ui-w, inherit);
   line-height: var(--t-ui-lh, inherit);
 }
@@ -1750,8 +1740,7 @@ body {
   gap: 14px;
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(12px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   color: var(--ink);
   background: var(--paper);
   border: 1px solid var(--ink);
@@ -1794,8 +1783,7 @@ body {
   border: 1px solid var(--ink);
   font-family: var(--t-ui-font, var(--mono));
   font-size: calc(12px * var(--t-ui-k, 1));
-  letter-spacing: var(--t-ui-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   font-weight: var(--t-ui-w, inherit);
   line-height: var(--t-ui-lh, inherit);
 }
@@ -1891,8 +1879,7 @@ body {
   font-size: calc(12px * var(--t-ui-k, 1));
   font-weight: var(--t-ui-w, inherit);
   line-height: var(--t-ui-lh, inherit);
-  letter-spacing: var(--t-ui-ls, 0.06em);
-  text-transform: uppercase;
+  letter-spacing: var(--t-ui-ls, 0);
   white-space: pre;
 }
 

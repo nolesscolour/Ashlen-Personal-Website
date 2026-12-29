@@ -136,7 +136,9 @@ export function TypeControls({ site, onChange, role, onRole, counts = {}, metric
   const sizePx = m.size ?? (b ? b * mult : null);
   const toK = (px) => Math.min(RANGES.k.max, Math.max(RANGES.k.min, Math.round((px / b) * 1000) / 1000));
   const weights = [];
-  for (let w = Math.ceil(f.w[0] / 100) * 100; w <= f.w[1]; w += 100) weights.push(w);
+  // variable fonts also get the in-between weights (250, 350…), which very light type needs
+  const stepW = f.w[1] - f.w[0] > 300 ? 50 : 100;
+  for (let w = Math.ceil(f.w[0] / stepW) * stepW; w <= f.w[1]; w += stepW) weights.push(w);
   const curW = s.w ?? m.weight ?? 400;
   const lh = s.lh ?? m.lh;
   const ls = s.ls ?? m.ls ?? 0;
@@ -178,7 +180,7 @@ export function TypeControls({ site, onChange, role, onRole, counts = {}, metric
             >
               {(weights.length ? weights : [curW]).map((w) => (
                 <option key={w} value={w}>
-                  {WEIGHT_NAMES[w] || w}
+                  {WEIGHT_NAMES[w] || `${WEIGHT_NAMES[w - 50]}+ (${w})`}
                 </option>
               ))}
             </select>
