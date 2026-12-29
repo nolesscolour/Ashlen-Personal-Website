@@ -53,6 +53,7 @@ function Tile({ it, tile, src, resolve, onOpen, label, extra, selected }) {
     <button
       type="button"
       className={`sg-tile${selected ? " selected" : ""}`}
+      data-sound="none"
       style={{ width: tile.width }}
       onClick={onOpen}
       onPointerMove={pan}

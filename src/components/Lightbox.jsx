@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { play } from "../lib/sound";
 
 // items: array of { src, caption, w?, h?, type?, poster?, bg? }
 // index: current index (number) or null when closed
@@ -36,6 +37,13 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // move focus into the viewer on open, give it back to the tile on close
+  // shutter on open, paper tap on close (only plays if the visitor turned sound on)
+  useEffect(() => {
+    if (!open) return;
+    play("open");
+    return () => play("close");
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     returnTo.current = document.activeElement;
@@ -197,8 +205,8 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
   const levelLabel = (l) => (l === "fit" ? "Fit" : `${l * 100}%`);
 
   return (
-    <div ref={root} className={`lb${full ? " full" : ""}`} onClick={close} role="dialog" aria-modal="true" aria-label="Image viewer">
-      <div className="lb-tools" onClick={(e) => e.stopPropagation()}>
+    <div ref={root} className={`lb${full ? " full" : ""}`} data-sound="none" onClick={close} role="dialog" aria-modal="true" aria-label="Image viewer">
+      <div className="lb-tools" data-sound="button" onClick={(e) => e.stopPropagation()}>
         {!isVideo && cur.src && fitScale < 0.999 ? (
           <div className="lb-zoom" role="group" aria-label="Zoom">
             {LEVELS.map((l) => (
@@ -257,7 +265,7 @@ export default function Lightbox({ items, index, onClose, onPrev, onNext }) {
         )}
       </div>
 
-      <div className="lb-bar" onClick={(e) => e.stopPropagation()}>
+      <div className="lb-bar" data-sound="tab" onClick={(e) => e.stopPropagation()}>
         <button className="lb-arrow" onClick={(e) => { e.stopPropagation(); onPrev(); }} aria-label="Previous">‹</button>
         {cur.caption && <span className="lb-bar-cap">{cur.caption}</span>}
         <button className="lb-arrow" onClick={(e) => { e.stopPropagation(); onNext(); }} aria-label="Next">›</button>

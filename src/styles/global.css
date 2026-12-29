@@ -1083,6 +1083,20 @@ footer img {
     margin-top: auto;
     padding-top: 40px;
   }
+  .nav-sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #ffffff;
+    font: inherit;
+    font-size: 15px;
+    cursor: pointer;
+  }
   .nav-legal {
     max-width: 30ch;
     margin-bottom: 18px;

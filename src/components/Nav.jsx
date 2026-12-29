@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useTheme } from "../lib/theme";
+import { useSound } from "../lib/sound";
 import { projectBySlug } from "../data/projects";
 
 // Desktop strip. "Ashlen" goes home.
@@ -30,6 +31,17 @@ const readProgress = () => {
   return max > 0 ? Math.min(100, (h.scrollTop / max) * 100) : 0;
 };
 
+const SoundIcon = ({ on }) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <path d="M2 6h2.5L8 3v10L4.5 10H2z" fill="currentColor" />
+    {on ? (
+      <path d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.6a6 6 0 0 1 0 8.8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="square" />
+    ) : (
+      <path d="M10.5 6l4 4M14.5 6l-4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="square" />
+    )}
+  </svg>
+);
+
 const ThemeIcon = ({ dark }) =>
   dark ? (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -46,6 +58,7 @@ const ThemeIcon = ({ dark }) =>
 
 export default function Nav() {
   const [theme, toggleTheme] = useTheme();
+  const [soundOn, toggleSound] = useSound();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -194,6 +207,18 @@ export default function Nav() {
             <button
               type="button"
               className="dnav-btn dnav-icon"
+              data-sound="none"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
+              title={soundOn ? "Sound on" : "Sound off"}
+            >
+              <SoundIcon on={soundOn} />
+            </button>
+            <button
+              type="button"
+              className="dnav-btn dnav-icon"
+              data-sound="mode"
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Light mode" : "Dark mode"}
@@ -265,6 +290,7 @@ export default function Nav() {
               <button
                 type="button"
                 className="nav-mode"
+                data-sound="mode"
                 onClick={toggleTheme}
                 aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               >
@@ -274,6 +300,7 @@ export default function Nav() {
                 ref={toggleRef}
                 type="button"
                 className="nav-toggle"
+                data-sound="menu"
                 onClick={() => setMenuOpen((o) => !o)}
                 aria-expanded={menuOpen}
                 aria-controls="nav-panel"
@@ -305,6 +332,10 @@ export default function Nav() {
             </nav>
 
             <div className="nav-foot">
+              <button type="button" className="nav-sound" data-sound="none" onClick={toggleSound} aria-pressed={soundOn}>
+                <SoundIcon on={soundOn} />
+                {soundOn ? "Sound on" : "Sound off"}
+              </button>
               <div className="nav-legal">© {year} Ashlen. All rights reserved.</div>
               <div className="nav-socials">
                 {socials.map((s) => (

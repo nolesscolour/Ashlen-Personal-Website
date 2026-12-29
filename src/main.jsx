@@ -7,6 +7,7 @@ import "./styles/tokens.css";
 import "./styles/global.css";
 import site from "./content/site.json";
 import { applyType } from "./lib/typography";
+import { installClickSounds } from "./lib/sound";
 
 // typography chosen in the CMS (Site → Typography); empty means the defaults in src/lib/typography.js
 applyType(site?.type);
@@ -22,6 +23,7 @@ if (window.location.pathname.startsWith("/admin")) {
   if (window.self !== window.top && new URLSearchParams(window.location.search).has("cms-type")) {
     import("./lib/typeEditMode.js").then((m) => m.start());
   }
+  installClickSounds();
   root.render(
     <React.StrictMode>
       <BrowserRouter>

@@ -62,7 +62,7 @@ export default function Gallery() {
       <div ref={barRef} className="stuck-marker" aria-hidden="true" />
       <div className={`gal-tabbar${barStuck ? " is-stuck" : ""}`}>
         <div className="gal-tabbar-inner">
-          <div className="tabs">
+          <div className="tabs" data-sound="tab">
             {TABS.map((t) => (
               <button
                 key={t.id}
