@@ -44,7 +44,7 @@ export default function Work() {
 
   return (
     <>
-      <div className="wrap wide">
+      <div className="wrap wide wrap-frame">
         <header className="head">
           <div>
             <div className="name">Work</div>
@@ -61,6 +61,7 @@ export default function Work() {
           <div className="work-switch">
             <button
               className={view === "grid" ? "on" : ""}
+              data-sound="tab"
               onClick={() => setView("grid")}
               aria-label="Grid view"
             >
@@ -68,6 +69,7 @@ export default function Work() {
             </button>
             <button
               className={view === "list" ? "on" : ""}
+              data-sound="tab"
               onClick={() => setView("list")}
               aria-label="List view"
             >

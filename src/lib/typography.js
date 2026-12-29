@@ -36,11 +36,11 @@ export function recommended(role, fontId) {
   // match the look of the original size: fonts with a smaller x-height get a little bigger
   const k = Math.round(Math.sqrt(FONTS[r.built].xh / f.xh) * 100) / 100;
   if (f.kind === "serif") {
-    const big = role === "title" || role === "h2" || role === "cards" || role === "intro" || role === "body";
+    // headings always at Regular: this serif reads bold at Medium
     return {
       font: fontId,
       k,
-      w: big ? 400 : 500,
+      w: 400,
       lh: { title: 1.1, h2: 1.18, h3: 1.3, names: 1.3, cards: 1.25, intro: 1.45, body: 1.6 }[role] ?? null,
       ls: 0,
     };

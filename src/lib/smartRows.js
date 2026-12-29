@@ -217,6 +217,11 @@ export const BG_PRESETS = [
   { value: "#111111", label: "Black" },
 ];
 export const bgOf = (it, collDefault) => {
-  const v = (it && it.bg) || collDefault || BG_DEFAULT;
-  return v === "none" ? "transparent" : v;
+  if (it && it.bg) return it.bg === "none" ? "transparent" : it.bg;
+  // a collection's default white or light grey follows the theme (dark tiles in dark mode)
+  const v = collDefault || BG_DEFAULT;
+  if (v === "none") return "transparent";
+  if (v.toLowerCase() === "#ffffff") return "var(--paper)";
+  if (v.toLowerCase() === BG_DEFAULT) return "var(--ph)";
+  return v;
 };

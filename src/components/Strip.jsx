@@ -14,6 +14,7 @@ export default function Strip({ items, onOpen }) {
         <button
           type="button"
           className="tile"
+          data-sound="none"
           key={i}
           style={it.bg ? { background: it.bg } : undefined}
           onClick={() => onOpen && onOpen(i)}

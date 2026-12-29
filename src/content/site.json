@@ -3,14 +3,14 @@
     "names": {
       "font": "baskervville",
       "k": 1.3,
-      "w": 500,
+      "w": 400,
       "lh": 1.3,
       "ls": 0
     },
     "h3": {
       "font": "baskervville",
       "k": 1.292,
-      "w": 500,
+      "w": 400,
       "lh": 1.3,
       "ls": 0
     }

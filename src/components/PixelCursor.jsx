@@ -119,10 +119,11 @@ export default function PixelCursor() {
       if (seen.current && !inField.current) {
         const x = pos.current.x - SIZE / 2;
         const y = pos.current.y - SIZE / 2;
-        ctx.fillStyle = onTarget.current ? "#00ff66" : "#111111";
+        const dark = document.documentElement.dataset.theme === "dark";
+        ctx.fillStyle = onTarget.current ? "#00ff66" : dark ? "#ededed" : "#111111";
         ctx.fillRect(x, y, SIZE, SIZE);
-        // white edge keeps the square visible on black backgrounds
-        ctx.strokeStyle = "#ffffff";
+        // an edge in the other colour keeps the square visible on any background
+        ctx.strokeStyle = dark ? "#111111" : "#ffffff";
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, y + 0.5, SIZE - 1, SIZE - 1);
       }

@@ -43,7 +43,7 @@ export default function About() {
         </section>
 
         <section className="contact">
-          <div className="line" style={{ marginBottom: "clamp(28px, 4vw, 44px)" }}>
+          <div className="line">
             Say hello.{" "}
             <a className="inline-link" href={`mailto:${email}`}>
               {email}
