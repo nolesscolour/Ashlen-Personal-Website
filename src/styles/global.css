@@ -447,6 +447,10 @@ footer img {
 }
 
 /* a sticky bar, once stuck, covers the strip above it too: iOS 26 Safari shows the page through the status bar area */
+.stuck-marker {
+  height: 1px;
+  margin-bottom: -1px;
+}
 .gal-tabbar.is-stuck::before,
 .work-bar.is-stuck::before {
   content: "";
@@ -1822,6 +1826,22 @@ body {
   background: hsl(0, 90%, 55%);
   animation: dnavHue 3s linear infinite;
   pointer-events: none;
+}
+
+/* phones: the page may draw behind the iPhone status bar (viewport-fit=cover), so keep content clear of it:
+   iOS 26 Safari otherwise stops the page below a see-through strip and shows the page scrolling through it.
+   env() is 0 wherever there's no status bar strip (Chrome, Android, desktop), so nothing changes there. */
+@media (max-width: 760px) {
+  body {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .work-bar,
+  .gal-tabbar {
+    top: env(safe-area-inset-top, 0px);
+  }
+  .nav {
+    bottom: calc(var(--gut) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* sticky page bars sit under the strip on desktop; on phones the nav is at the bottom, so they stick to the very top */

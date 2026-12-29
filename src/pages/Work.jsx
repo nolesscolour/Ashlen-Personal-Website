@@ -54,7 +54,8 @@ export default function Work() {
       </div>
 
       {/* sticky bar: section title left, view icons right */}
-      <div ref={barRef} className={`work-bar${barStuck ? " is-stuck" : ""}`}>
+      <div ref={barRef} className="stuck-marker" aria-hidden="true" />
+      <div className={`work-bar${barStuck ? " is-stuck" : ""}`}>
         <div className="work-bar-inner">
           <span className="work-bar-title">Projects</span>
           <div className="work-switch">
