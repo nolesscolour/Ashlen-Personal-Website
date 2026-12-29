@@ -118,7 +118,7 @@ export default function Home() {
 
       <div className="wrap">
         <section className="contact">
-          <div className="line" style={{ marginBottom: "clamp(28px, 4vw, 44px)" }}>
+          <div className="line">
             Let's build something for the world.{" "}
             <a className="inline-link" href="mailto:hi@ashlen.studio">
               hi@ashlen.studio

@@ -44,7 +44,7 @@ export default function Work() {
 
   return (
     <>
-      <div className="wrap wide">
+      <div className="wrap wide wrap-frame">
         <header className="head">
           <div>
             <div className="name">Work</div>

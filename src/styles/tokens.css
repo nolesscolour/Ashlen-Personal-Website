@@ -9,7 +9,15 @@
 
   --col: 720px;
   --col-wide: 1100px; /* gallery uses a wider measure */
-  --gut: clamp(20px, 5vw, 64px);
+  /* page margins, Material 3 window classes: 16 compact, 24 medium, 48 expanded, 64 large */
+  --gut: 16px;
+  /* wide frame: Work, Gallery and the Home sections all line up to this content width */
+  --frame: 1312px;
+  /* spacing on the 8px grid */
+  --s-section: 24px; /* top and bottom of every section */
+  --s-head: 48px; /* nav to page title */
+  --s-label: 16px; /* section heading to its content */
+  --s-body: 24px; /* sticky bar to the grid under it */
   --nav-h: 64px;
   --ink-muted: #6b6b6b; /* passes AA on white, unlike --ink-soft */
 
@@ -29,6 +37,16 @@
   --skel: #eeeeec;
   --skel-sweep: rgba(255, 255, 255, 0.65);
   color-scheme: light;
+}
+
+@media (min-width: 600px) {
+  :root { --gut: 24px; --s-section: 32px; --s-head: 64px; --s-label: 24px; --s-body: 32px; }
+}
+@media (min-width: 1024px) {
+  :root { --gut: 48px; --s-section: 48px; --s-head: 96px; }
+}
+@media (min-width: 1440px) {
+  :root { --gut: 64px; }
 }
 
 /* dark theme: set on <html data-theme="dark"> before the page draws (see index.html) */

@@ -2015,3 +2015,114 @@ body {
   border-color: #2f6bff;
   color: #ffffff;
 }
+
+/* ======================================================
+   LAYOUT SYSTEM (Material 3 rules, Apple HIG targets)
+   8px spacing grid, one wide frame, a clear type ladder, 48px touch targets.
+   Sizes are written per window size (not fluid) so every value stays on the grid.
+   ====================================================== */
+
+/* ---------- spacing ---------- */
+section,
+.logos { padding-block: var(--s-section); }
+.label { margin-bottom: var(--s-label); }
+.head { padding-top: var(--s-head); }
+.head .role { margin-top: 4px; }
+.work-body,
+.gal-grid { padding-top: var(--s-body); }
+.work-info { margin-top: 16px; }
+.work-ttl { margin-bottom: 8px; }
+.work-grid,
+.home-projects-grid { gap: 32px 24px; }
+.strip { gap: 16px; }
+.contact .line { margin-bottom: 32px; }
+footer { margin-top: 48px; }
+.hero-card { margin-top: 24px; }
+.hero-info { padding: 32px 24px; }
+.hero-bio { margin-top: 24px; }
+.hero-coverage { margin-top: 16px; }
+.hero-actions { margin-top: 32px; }
+.work-bar-inner,
+.gal-tabbar-inner { min-height: 72px; padding-block: 12px; }
+@media (min-width: 600px) {
+  .hero-card { margin-top: 32px; }
+  .hero-info { padding: 48px 40px; }
+  .hero-bio { margin-top: 32px; }
+  .hero-actions { margin-top: 48px; }
+}
+@media (min-width: 1024px) {
+  .work-grid,
+  .home-projects-grid { gap: 48px; }
+  .contact .line { margin-bottom: 48px; }
+  footer { margin-top: 96px; }
+}
+
+/* ---------- one wide frame ---------- */
+/* page title, sticky bar and grid share the same left and right edges */
+.wrap.wrap-frame,
+.work-bar-inner,
+.gal-tabbar-inner { width: calc(var(--frame) + var(--gut) * 2); }
+.work-body,
+.gal-grid {
+  width: min(100%, calc(var(--frame) + var(--gut) * 2));
+  margin-inline: auto;
+}
+/* Home: section headings sit on the same edges as the strip and project grid */
+.set-inner { max-width: var(--frame); }
+.home-projects-grid { margin-inline: 0; }
+/* the strip still bleeds to the screen edge, but starts on the frame (snap no longer pulls it to the edge) */
+.strip { scroll-padding-inline: var(--gut); }
+
+/* ---------- type ladder (Material 3: display S / headline S / title L) ---------- */
+/* page title > section heading > card title, at every size */
+.head .name { font-size: calc(24px * var(--t-names-k, 1)); line-height: 1.2; }
+.head .role { font-size: 16px; }
+.label,
+.work-bar-title { font-size: calc(18px * var(--t-names-k, 1)); }
+.work-ttl { font-size: calc(18px * var(--t-cards-k, 1)); }
+.tabs button { font-size: 16px; }
+@media (min-width: 600px) {
+  .head .name { font-size: calc(28px * var(--t-names-k, 1)); }
+  .label,
+  .work-bar-title { font-size: calc(20px * var(--t-names-k, 1)); }
+}
+@media (min-width: 1024px) {
+  .head .name { font-size: calc(34px * var(--t-names-k, 1)); }
+  .head .role { font-size: 18px; }
+  .label,
+  .work-bar-title { font-size: calc(22px * var(--t-names-k, 1)); }
+  .work-ttl { font-size: calc(20px * var(--t-cards-k, 1)); }
+}
+
+/* ---------- touch targets: 48px (Material), above Apple's 44pt ---------- */
+/* small text links and icon buttons get an invisible 48px hit area; their look doesn't change */
+.tabs button,
+.label .view-all,
+.inline-link,
+.work-switch button,
+.nav-socials a { position: relative; }
+.tabs button::after,
+.label .view-all::after,
+.inline-link::after,
+.work-switch button::after,
+.nav-socials a::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 48px);
+  height: max(100%, 48px);
+  transform: translate(-50%, -50%);
+}
+.work-switch { gap: 18px; }
+@media (max-width: 760px) {
+  .hero-actions .btn {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-sound { min-height: 48px; }
+}
+/* Work and Gallery: a step of air between the page title and the sticky bar */
+.wrap-frame .head { padding-bottom: var(--s-label); }
