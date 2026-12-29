@@ -2126,3 +2126,15 @@ footer { margin-top: 48px; }
 }
 /* Work and Gallery: a step of air between the page title and the sticky bar */
 .wrap-frame .head { padding-bottom: var(--s-label); }
+
+/* phone bar, dark mode: the black Menu block disappears on the dark page, so it turns white */
+@media (max-width: 760px) {
+  :root[data-theme="dark"] .nav-toggle {
+    background: #ffffff;
+    color: #111111;
+  }
+  :root[data-theme="dark"] .nav.open .nav-toggle {
+    background: #d8261c;
+    color: #ffffff;
+  }
+}
