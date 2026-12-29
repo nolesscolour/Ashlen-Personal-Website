@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // Click sounds, made in code (no audio files to download), modelled on real objects.
-// Off until the visitor turns them on; the choice is kept in localStorage ("sound").
+// On by default; a visitor who turns them off stays off (kept in localStorage, "sound").
 // Picked on the sound board: open image = shutter, close image / links = paper tap,
 // menu = drawer open / shut, tabs = pencil tap, buttons = key, theme switch = light switch.
 // Scrolling is silent.
@@ -14,9 +14,9 @@ const listeners = new Set();
 
 const read = () => {
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 };
 let enabled = typeof window !== "undefined" && read();

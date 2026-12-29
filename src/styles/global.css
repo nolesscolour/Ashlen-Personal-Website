@@ -2002,3 +2002,16 @@ body {
   padding: 0;
   justify-content: center;
 }
+/* same as the phone bar: yellow in light mode, blue in dark */
+.dnav-mode,
+.dnav-mode:hover {
+  background: #ffd60a;
+  border-color: #ffd60a;
+  color: #111111;
+}
+:root[data-theme="dark"] .dnav-mode,
+:root[data-theme="dark"] .dnav-mode:hover {
+  background: #2f6bff;
+  border-color: #2f6bff;
+  color: #ffffff;
+}

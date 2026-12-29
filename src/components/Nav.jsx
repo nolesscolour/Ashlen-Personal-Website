@@ -217,7 +217,7 @@ export default function Nav() {
             </button>
             <button
               type="button"
-              className="dnav-btn dnav-icon"
+              className="dnav-btn dnav-icon dnav-mode"
               data-sound="mode"
               onClick={toggleTheme}
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
