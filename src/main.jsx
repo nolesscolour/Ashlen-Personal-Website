@@ -24,6 +24,8 @@ if (window.location.pathname.startsWith("/admin")) {
     import("./lib/typeEditMode.js").then((m) => m.start());
   }
   installClickSounds();
+  // the public site turns text selection off (email stays selectable); the CMS keeps it
+  document.documentElement.classList.add("site");
   root.render(
     <React.StrictMode>
       <BrowserRouter>

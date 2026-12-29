@@ -45,7 +45,7 @@ export default function About() {
         <section className="contact">
           <div className="line">
             Say hello.{" "}
-            <a className="inline-link" href={`mailto:${email}`}>
+            <a className="inline-link" href={`mailto:${email}`} draggable="false">
               {email}
             </a>
           </div>

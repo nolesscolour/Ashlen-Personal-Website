@@ -266,7 +266,7 @@ export default function Nav() {
                     </li>
                   ))}
                   <li>
-                    <a href={`mailto:${EMAIL}`} onClick={() => setConnectOpen(false)}>
+                    <a href={`mailto:${EMAIL}`} draggable="false" onClick={() => setConnectOpen(false)}>
                       Email
                       <span aria-hidden="true">→</span>
                     </a>
@@ -343,7 +343,7 @@ export default function Nav() {
                     {s.label}
                   </a>
                 ))}
-                <a href={`mailto:${EMAIL}`}>Email</a>
+                <a href={`mailto:${EMAIL}`} draggable="false">Email</a>
               </div>
             </div>
           </div>

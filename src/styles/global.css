@@ -2126,3 +2126,48 @@ footer { margin-top: 48px; }
 }
 /* Work and Gallery: a step of air between the page title and the sticky bar */
 .wrap-frame .head { padding-bottom: var(--s-label); }
+
+/* phone bar, dark mode: the black Menu block disappears on the dark page, so it turns white */
+@media (max-width: 760px) {
+  :root[data-theme="dark"] .nav-toggle {
+    background: #ffffff;
+    color: #111111;
+  }
+  :root[data-theme="dark"] .nav.open .nav-toggle {
+    background: #d8261c;
+    color: #ffffff;
+  }
+}
+
+/* text selection: off on the public site, except email addresses and form fields */
+html.site body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.site a[href^="mailto:"],
+html.site a[href^="mailto:"] *,
+html.site input,
+html.site textarea,
+html.site select,
+html.site [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* so dragging across an email selects it instead of dragging the link away */
+html.site a[href^="mailto:"] {
+  -webkit-user-drag: none;
+}
+/* the 48px tap area sits behind email text, so the address itself can still be selected */
+html.site a[href^="mailto:"].inline-link { z-index: 0; }
+html.site a[href^="mailto:"].inline-link::after { z-index: -1; }
+
+/* app feel on phones: no grey flash on tap, no press-and-hold pop-up on links and images (email keeps its menu so it can be copied) */
+html.site {
+  -webkit-tap-highlight-color: transparent;
+}
+html.site body {
+  -webkit-touch-callout: none;
+}
+html.site a[href^="mailto:"] {
+  -webkit-touch-callout: default;
+}
