@@ -2160,3 +2160,14 @@ html.site a[href^="mailto:"] {
 /* the 48px tap area sits behind email text, so the address itself can still be selected */
 html.site a[href^="mailto:"].inline-link { z-index: 0; }
 html.site a[href^="mailto:"].inline-link::after { z-index: -1; }
+
+/* app feel on phones: no grey flash on tap, no press-and-hold pop-up on links and images (email keeps its menu so it can be copied) */
+html.site {
+  -webkit-tap-highlight-color: transparent;
+}
+html.site body {
+  -webkit-touch-callout: none;
+}
+html.site a[href^="mailto:"] {
+  -webkit-touch-callout: default;
+}
