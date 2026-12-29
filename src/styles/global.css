@@ -985,11 +985,15 @@ footer img {
     margin: 0;
     padding: 0;
     border: 0;
-    border-right: 1px solid rgba(255, 255, 255, 0.16);
-    background: var(--ink);
-    color: var(--paper);
+    background: #ffd60a;
+    color: #111111;
     cursor: pointer;
     pointer-events: auto;
+    transition: background 0.2s, color 0.2s;
+  }
+  :root[data-theme="dark"] .nav-mode {
+    background: #2f6bff;
+    color: #ffffff;
   }
   .nav-toggle {
     flex: 1 1 auto;
