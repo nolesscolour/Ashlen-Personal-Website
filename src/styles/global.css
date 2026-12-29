@@ -20,7 +20,7 @@ body {
 
 ::selection {
   background: var(--green);
-  color: var(--paper);
+  color: #ffffff;
 }
 
 a {
@@ -975,6 +975,21 @@ footer img {
     background: hsl(0, 70%, 55%);
     color: hsl(180, 70%, 92%);
     animation: navNameHue 3s linear infinite;
+  }
+  /* dark / light switch, always in the bar */
+  .nav-mode {
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.16);
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    pointer-events: auto;
   }
   .nav-toggle {
     flex: 1 1 auto;
@@ -1968,24 +1983,4 @@ body {
   width: 40px;
   padding: 0;
   justify-content: center;
-}
-@media (max-width: 760px) {
-  .nav-theme {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 22px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #fff;
-    font: inherit;
-    font-size: 15px;
-    cursor: pointer;
-  }
-}
-@media (min-width: 761px) {
-  .nav-theme {
-    display: none;
-  }
 }

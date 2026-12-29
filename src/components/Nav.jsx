@@ -263,6 +263,14 @@ export default function Nav() {
                 Ashlen
               </Link>
               <button
+                type="button"
+                className="nav-mode"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              >
+                <ThemeIcon dark={theme === "dark"} />
+              </button>
+              <button
                 ref={toggleRef}
                 type="button"
                 className="nav-toggle"
@@ -297,10 +305,6 @@ export default function Nav() {
             </nav>
 
             <div className="nav-foot">
-              <button type="button" className="nav-theme" onClick={toggleTheme}>
-                <ThemeIcon dark={theme === "dark"} />
-                {theme === "dark" ? "Light mode" : "Dark mode"}
-              </button>
               <div className="nav-legal">© {year} Ashlen. All rights reserved.</div>
               <div className="nav-socials">
                 {socials.map((s) => (
