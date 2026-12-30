@@ -1,12 +1,12 @@
 [
   {
-    "title": "Koi Pond",
-    "desc": "A top-down koi pond you can touch. Tap for a ripple, drag for a wake, circle to stir a whirlpool. Day, night and rain follow your clock.",
-    "liveUrl": "https://fishpond-olive.vercel.app",
-    "thumb": "/gallery/experiments/koi-pond.webp",
+    "title": "Picardysound",
+    "desc": "A pocket groovebox in the browser. Paint a beat across ten rows, swap in any of eighteen voices, tune them and share the loop.",
+    "liveUrl": "https://picardysound.vercel.app",
+    "thumb": "/gallery/experiments/picardysound.webp",
     "tags": [
-      "WebGL",
-      "Interactive"
+      "Web Audio",
+      "Music"
     ]
   },
   {
@@ -17,16 +17,6 @@
     "tags": [
       "Game",
       "Browser"
-    ]
-  },
-  {
-    "title": "Picardysound",
-    "desc": "A pocket groovebox in the browser. Paint a beat across ten rows, swap in any of eighteen voices, tune them and share the loop.",
-    "liveUrl": "https://picardysound.vercel.app",
-    "thumb": "/gallery/experiments/picardysound.webp",
-    "tags": [
-      "Web Audio",
-      "Music"
     ]
   },
   {
@@ -57,6 +47,16 @@
     "tags": [
       "Generative",
       "Flow fields"
+    ]
+  },
+  {
+    "title": "Fish Pond",
+    "desc": "The small fish pond from the backyard, made touchable. Tap for a ripple, drag for a wake, circle to stir a whirlpool. Day, night and rain follow your clock.",
+    "liveUrl": "https://fishpond-olive.vercel.app",
+    "thumb": "/gallery/experiments/koi-pond.webp",
+    "tags": [
+      "WebGL",
+      "Interactive"
     ]
   },
   {
