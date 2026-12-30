@@ -2265,3 +2265,18 @@ a.xp-card:hover .xp-open { text-decoration: underline; text-underline-offset: 4p
   .xp-img { transition: none; }
   a.xp-card:hover .xp-img { transform: none; }
 }
+
+/* Gallery tabs: the selected tab's underline cycles colour like the nav and the scroll line
+   (::before, because ::after is the tab's 48px tap area) */
+.tabs button.on { border-color: transparent; }
+.tabs button.on::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: hsl(0, 90%, 55%);
+  animation: dnavHue 3s linear infinite;
+  pointer-events: none;
+}
