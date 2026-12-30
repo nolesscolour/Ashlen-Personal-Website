@@ -1,38 +1,47 @@
 [
   {
-    "title": "Experiment One",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Koi Pond",
+    "liveUrl": "https://fishpond-olive.vercel.app",
+    "thumb": "/gallery/experiments/koi-pond.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "WebGL",
+      "Interactive"
     ]
   },
   {
-    "title": "Experiment Two",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Picardysound",
+    "liveUrl": "https://picardysound.vercel.app",
+    "thumb": "/gallery/experiments/picardysound.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "Web Audio",
+      "Music"
     ]
   },
   {
-    "title": "Experiment Three",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Roots",
+    "liveUrl": "https://weareroots.vercel.app",
+    "thumb": "/gallery/experiments/roots.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "World radio",
+      "Web app"
     ]
   },
   {
-    "title": "Experiment Four",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Pixel Flow",
+    "liveUrl": "https://pixel-flow-by-ashlen.vercel.app",
+    "thumb": "/gallery/experiments/pixel-flow.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "Generative",
+      "Flow fields"
+    ]
+  },
+  {
+    "title": "iPod Portfolio",
+    "liveUrl": "https://minisite-ipod.vercel.app",
+    "thumb": "/gallery/experiments/ipod-portfolio.webp",
+    "tags": [
+      "Interaction",
+      "Nostalgia"
     ]
   }
 ]
