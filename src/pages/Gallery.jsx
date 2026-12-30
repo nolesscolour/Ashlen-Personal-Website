@@ -80,32 +80,40 @@ export default function Gallery() {
 
       <div className="gal-grid">
         {tab === "experiments" ? (
-          <div className="work-grid">
+          <div className="xp-list">
             {shownExperiments.map((x, i) => {
               const live = isLive(x.liveUrl);
               const inner = (
                 <>
-                  {x.thumb ? (
-                    <SkelImg src={x.thumb} alt={x.title} className="work-cover" loading="lazy" />
-                  ) : (
-                    <div className="work-cover work-ph">{x.title}</div>
-                  )}
-                  <div className="work-info">
-                    <div className="work-ttl">{x.title}</div>
-                    <div className="work-pills">
-                      {live && <span className="pill pill-live">Live ↗</span>}
-                      {(x.tags || []).map((t, j) => (
-                        <span className="pill" key={j}>
-                          {t}
-                        </span>
-                      ))}
+                  <div className="xp-media">
+                    {x.thumb ? (
+                      <SkelImg src={x.thumb} alt={x.title} className="xp-img" loading="lazy" />
+                    ) : (
+                      <div className="xp-img work-ph">{x.title}</div>
+                    )}
+                  </div>
+                  <div className="xp-info">
+                    <span className="xp-num">{String(i + 1).padStart(2, "0")}</span>
+                    <h3 className="xp-ttl">{x.title}</h3>
+                    {x.desc && <p className="xp-desc">{x.desc}</p>}
+                    <div className="xp-foot">
+                      {(x.tags || []).length > 0 && (
+                        <div className="work-pills">
+                          {x.tags.map((t, j) => (
+                            <span className="pill" key={j}>
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {live && <span className="xp-open">Open live ↗</span>}
                     </div>
                   </div>
                 </>
               );
               return live ? (
                 <a
-                  className="work-tile"
+                  className="xp-card"
                   href={x.liveUrl}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -114,7 +122,7 @@ export default function Gallery() {
                   {inner}
                 </a>
               ) : (
-                <div className="work-tile" key={`${x.title}-${i}`}>
+                <div className="xp-card" key={`${x.title}-${i}`}>
                   {inner}
                 </div>
               );

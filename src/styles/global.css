@@ -2183,3 +2183,85 @@ html.site body {
 html.site a[href^="mailto:"] {
   -webkit-touch-callout: default;
 }
+
+/* ---------- AI Experiments: one per row, screenshot 70% / label 30% ---------- */
+.xp-list {
+  display: grid;
+  gap: 24px;
+}
+.xp-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  border: 1px solid var(--hair);
+  color: inherit;
+  transition: border-color 0.2s;
+}
+.xp-media {
+  overflow: hidden;
+  background: var(--ph);
+}
+.xp-img {
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s ease;
+}
+.xp-info {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 8px;
+}
+.xp-num {
+  font-family: var(--t-meta-font, var(--mono));
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+.xp-ttl {
+  margin: 8px 0 0;
+  font-family: var(--t-cards-font, var(--serif));
+  font-weight: var(--t-cards-w, 400);
+  font-size: calc(20px * var(--t-cards-k, 1));
+  line-height: 1.25;
+}
+.xp-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.xp-foot {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.xp-open {
+  font-family: var(--t-ui-font, var(--mono));
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+a.xp-card:hover { border-color: var(--ink); }
+a.xp-card:hover .xp-img { transform: scale(1.015); }
+a.xp-card:hover .xp-open { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 900px) {
+  .xp-list { gap: 32px; }
+  .xp-card { grid-template-columns: 7fr 3fr; }
+  .xp-media { border-right: 1px solid var(--hair); }
+  .xp-info { padding: 32px; }
+  /* title and story at the top, tags and link sit at the bottom of the label */
+  .xp-foot { margin-top: auto; padding-top: 24px; }
+}
+@media (min-width: 1024px) {
+  .xp-list { gap: 48px; }
+  .xp-ttl { font-size: calc(24px * var(--t-cards-k, 1)); }
+  .xp-desc { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xp-img { transition: none; }
+  a.xp-card:hover .xp-img { transform: none; }
+}
