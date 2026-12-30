@@ -1769,8 +1769,20 @@ body {
 .dnav-link.active {
   color: var(--ink);
 }
-.dnav-link.active {
-  border-bottom-color: var(--ink);
+/* the page you're on: underline cycles colour like the scroll progress line */
+.dnav-link {
+  position: relative;
+}
+.dnav-link.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: hsl(0, 90%, 55%);
+  animation: dnavHue 3s linear infinite;
+  pointer-events: none;
 }
 .dnav-num {
   color: var(--ink-muted);
