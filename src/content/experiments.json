@@ -1,38 +1,52 @@
 [
   {
-    "title": "Experiment One",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Koi Pond",
+    "desc": "A top-down koi pond you can touch. Tap for a ripple, drag for a wake, circle to stir a whirlpool. Day, night and rain follow your clock.",
+    "liveUrl": "https://fishpond-olive.vercel.app",
+    "thumb": "/gallery/experiments/koi-pond.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "WebGL",
+      "Interactive"
     ]
   },
   {
-    "title": "Experiment Two",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Picardysound",
+    "desc": "A pocket groovebox in the browser. Paint a beat across ten rows, swap in any of eighteen voices, tune them and share the loop.",
+    "liveUrl": "https://picardysound.vercel.app",
+    "thumb": "/gallery/experiments/picardysound.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "Web Audio",
+      "Music"
     ]
   },
   {
-    "title": "Experiment Three",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Roots",
+    "desc": "Live radio from around the world, browsed by place and genre. A quiet way to explore world music.",
+    "liveUrl": "https://weareroots.vercel.app",
+    "thumb": "/gallery/experiments/roots.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "World radio",
+      "Web app"
     ]
   },
   {
-    "title": "Experiment Four",
-    "liveUrl": "#",
-    "thumb": "",
+    "title": "Pixel Flow",
+    "desc": "A generative pixel field driven by flow fields. Pick a palette and a motion, then push it around with your cursor.",
+    "liveUrl": "https://pixel-flow-by-ashlen.vercel.app",
+    "thumb": "/gallery/experiments/pixel-flow.webp",
     "tags": [
-      "Tag",
-      "Tag"
+      "Generative",
+      "Flow fields"
+    ]
+  },
+  {
+    "title": "iPod Portfolio",
+    "desc": "A portfolio that lives inside an iPod. Unlock it with the click wheel and scroll through the work the old way.",
+    "liveUrl": "https://minisite-ipod.vercel.app",
+    "thumb": "/gallery/experiments/ipod-portfolio.webp",
+    "tags": [
+      "Interaction",
+      "Nostalgia"
     ]
   }
 ]

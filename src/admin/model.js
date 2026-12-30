@@ -276,7 +276,7 @@ export const GALLERY_COLLS = {
 };
 
 export const makeGalleryItem = (patch = {}) => keyItem({ src: "", w: 1200, h: 900, caption: "", ...patch });
-export const makeExperiment = () => keyItem({ title: "New experiment", liveUrl: "", thumb: "", tags: [] });
+export const makeExperiment = () => keyItem({ title: "New experiment", desc: "", liveUrl: "", thumb: "", tags: [] });
 export const makeExperience = () =>
   keyItem({ company: "Company", type: "", start: "", end: "Present", photo: "", detail: [] });
 

@@ -205,6 +205,7 @@ function ExperimentSettings({ x, items, lctx, issues, toast }) {
       <ItemActions k={x._k} items={items} lctx={lctx} prevLabel="← Earlier" nextLabel="Later →" />
       <Issues list={issues} />
       <Field label="Title" value={x.title} onChange={(v) => set({ title: v })} />
+      <Area label="Description" help="One or two short sentences: what it is and what you do with it" value={x.desc || ""} onChange={(v) => set({ desc: v })} />
       <Field
         mono
         label="Live link"
