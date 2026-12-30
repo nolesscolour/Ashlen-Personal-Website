@@ -1,15 +1,5 @@
 [
   {
-    "title": "Koi Pond",
-    "desc": "A top-down koi pond you can touch. Tap for a ripple, drag for a wake, circle to stir a whirlpool. Day, night and rain follow your clock.",
-    "liveUrl": "https://fishpond-olive.vercel.app",
-    "thumb": "/gallery/experiments/koi-pond.webp",
-    "tags": [
-      "WebGL",
-      "Interactive"
-    ]
-  },
-  {
     "title": "Picardysound",
     "desc": "A pocket groovebox in the browser. Paint a beat across ten rows, swap in any of eighteen voices, tune them and share the loop.",
     "liveUrl": "https://picardysound.vercel.app",
@@ -20,13 +10,33 @@
     ]
   },
   {
-    "title": "Roots",
-    "desc": "Live radio from around the world, browsed by place and genre. A quiet way to explore world music.",
-    "liveUrl": "https://weareroots.vercel.app",
-    "thumb": "/gallery/experiments/roots.webp",
+    "title": "The Signal",
+    "desc": "A browser game. The war is over, the forest is dead, and no one is coming. Move with WASD, aim with the mouse, and wear headphones.",
+    "liveUrl": "https://thesignal-navy.vercel.app",
+    "thumb": "/gallery/experiments/the-signal.webp",
     "tags": [
-      "World radio",
-      "Web app"
+      "Game",
+      "Browser"
+    ]
+  },
+  {
+    "title": "Dispersion Engine",
+    "desc": "Thousands of particles hold a shape until you push them. Swap the shape or type your own text, then tune the turbulence, glow and colour.",
+    "liveUrl": "https://gls-shader.vercel.app",
+    "thumb": "/gallery/experiments/dispersion-engine.webp",
+    "tags": [
+      "WebGL",
+      "Particles"
+    ]
+  },
+  {
+    "title": "Clockgrid",
+    "desc": "A wall of clock hands that turn together to spell the time. Switch them to waves, spirals or ripples, and pick an accent colour.",
+    "liveUrl": "https://digitalclockclock.vercel.app",
+    "thumb": "/gallery/experiments/clockgrid.webp",
+    "tags": [
+      "Motion",
+      "Time"
     ]
   },
   {
@@ -40,6 +50,16 @@
     ]
   },
   {
+    "title": "Fish Pond",
+    "desc": "The small fish pond from the backyard, made touchable. Tap for a ripple, drag for a wake, circle to stir a whirlpool. Day, night and rain follow your clock.",
+    "liveUrl": "https://fishpond-olive.vercel.app",
+    "thumb": "/gallery/experiments/koi-pond.webp",
+    "tags": [
+      "WebGL",
+      "Interactive"
+    ]
+  },
+  {
     "title": "iPod Portfolio",
     "desc": "A portfolio that lives inside an iPod. Unlock it with the click wheel and scroll through the work the old way.",
     "liveUrl": "https://minisite-ipod.vercel.app",
@@ -47,6 +67,46 @@
     "tags": [
       "Interaction",
       "Nostalgia"
+    ]
+  },
+  {
+    "title": "Roots",
+    "desc": "Live radio from around the world, browsed by place and genre. A quiet way to explore world music.",
+    "liveUrl": "https://weareroots.vercel.app",
+    "thumb": "/gallery/experiments/roots.webp",
+    "tags": [
+      "World radio",
+      "Web app"
+    ]
+  },
+  {
+    "title": "Pixelate",
+    "desc": "Turns any image into pixel art. Crop it, choose a palette and a grid size, and export.",
+    "liveUrl": "https://pixel-image-converter.vercel.app",
+    "thumb": "/gallery/experiments/pixelate.webp",
+    "tags": [
+      "Image tool",
+      "Pixel art"
+    ]
+  },
+  {
+    "title": "ASCII Generator",
+    "desc": "Turns an image into ASCII, halftone or wave art, with controls for detail, brightness and contrast.",
+    "liveUrl": "https://asciigen-v11.vercel.app",
+    "thumb": "/gallery/experiments/ascii-generator.webp",
+    "tags": [
+      "Image tool",
+      "ASCII"
+    ]
+  },
+  {
+    "title": "Resume Builder",
+    "desc": "A CV editor where the page updates as you type, with themes and PDF export in Letter or A4.",
+    "liveUrl": "https://resume-builder-one-livid.vercel.app",
+    "thumb": "/gallery/experiments/resume-builder.webp",
+    "tags": [
+      "Tool",
+      "PDF"
     ]
   }
 ]
