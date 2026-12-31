@@ -9,6 +9,7 @@ import Work from "./pages/Work";
 import Project from "./pages/Project";
 import NotFound from "./pages/NotFound";
 import PixelCursor from "./components/PixelCursor";
+import useSeo from "./lib/useSeo";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -30,6 +31,7 @@ function Layout() {
 }
 
 export default function App() {
+  useSeo();
   return (
     <>
       <ScrollTop />

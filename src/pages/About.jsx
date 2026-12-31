@@ -15,7 +15,7 @@ export default function About() {
       <div className="wrap">
         <header className="head">
           <div>
-            <div className="name">About</div>
+            <h1 className="name">About</h1>
             <div className="role">Ashlen</div>
           </div>
         </header>
