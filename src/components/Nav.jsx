@@ -16,7 +16,7 @@ const mobilePages = [{ to: "/", label: "Home", end: true }, ...pages];
 
 // Dummy links: swap in your real profile URLs.
 const socials = [
-  { label: "LinkedIn", href: "https://www.linkedin.com/" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/ashlensingh" },
   { label: "Instagram", href: "https://www.instagram.com/" },
   { label: "Twitter", href: "https://twitter.com/" },
 ];

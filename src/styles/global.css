@@ -2280,3 +2280,6 @@ a.xp-card:hover .xp-open { text-decoration: underline; text-underline-offset: 4p
   animation: dnavHue 3s linear infinite;
   pointer-events: none;
 }
+
+/* page titles are real headings now (for search); they keep the exact same look */
+h1.name { margin: 0; }

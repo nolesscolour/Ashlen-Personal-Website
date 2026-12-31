@@ -40,8 +40,8 @@ export default function Home() {
           </div>
           <div className="hero-info">
             <div className="hero-head">
-              <div className="name">Ashlen</div>
-              <div className="role">Designer</div>
+              <h1 className="name">Ashlen Singh</h1>
+              <div className="role">Product &amp; Brand Designer</div>
             </div>
             <p className="hero-bio">
               I design and build digital products, taming enterprise tools and the interfaces people use.

@@ -53,7 +53,7 @@ export default function Gallery() {
       <div className="wrap wide wrap-frame">
         <header className="head">
           <div>
-            <div className="name">Gallery</div>
+            <h1 className="name">Gallery</h1>
             <div className="role">Design, experiments and photography</div>
           </div>
         </header>
