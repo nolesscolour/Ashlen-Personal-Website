@@ -70,6 +70,16 @@
     ]
   },
   {
+    "title": "CV Builder",
+    "desc": "Fill in the form, watch the page build itself, export a PDF in one of four themes. Everything stays in your browser: no account, no backend.",
+    "liveUrl": "https://resume-builder-one-livid.vercel.app",
+    "thumb": "/gallery/experiments/cv-builder.webp",
+    "tags": [
+      "Tool",
+      "PDF"
+    ]
+  },
+  {
     "title": "Roots",
     "desc": "Live radio from around the world, browsed by place and genre. A quiet way to explore world music.",
     "liveUrl": "https://weareroots.vercel.app",
@@ -97,16 +107,6 @@
     "tags": [
       "Image tool",
       "ASCII"
-    ]
-  },
-  {
-    "title": "CV Builder",
-    "desc": "Fill in the form, watch the page build itself, export a PDF in one of four themes. Everything stays in your browser: no account, no backend.",
-    "liveUrl": "https://resume-builder-one-livid.vercel.app",
-    "thumb": "/gallery/experiments/cv-builder.webp",
-    "tags": [
-      "Tool",
-      "PDF"
     ]
   }
 ]
