@@ -1,9 +1,9 @@
 [
   {
     "title": "Picardysound",
-    "desc": "A pocket groovebox in the browser. Paint a beat across ten rows, swap in any of eighteen voices, tune them and share the loop.",
+    "desc": "A pocket beat machine in the browser. Tap tiles to make a beat, hum a sound and play that too, then save the loop and share it as a link.",
     "liveUrl": "https://picardysound.vercel.app",
-    "thumb": "/gallery/experiments/picardysound.webp",
+    "thumb": "/gallery/experiments/picardysound-v2.webp",
     "tags": [
       "Web Audio",
       "Music"
@@ -100,10 +100,10 @@
     ]
   },
   {
-    "title": "Resume Builder",
-    "desc": "A CV editor where the page updates as you type, with themes and PDF export in Letter or A4.",
+    "title": "CV Builder",
+    "desc": "Fill in the form, watch the page build itself, export a PDF in one of four themes. Everything stays in your browser: no account, no backend.",
     "liveUrl": "https://resume-builder-one-livid.vercel.app",
-    "thumb": "/gallery/experiments/resume-builder.webp",
+    "thumb": "/gallery/experiments/cv-builder.webp",
     "tags": [
       "Tool",
       "PDF"
